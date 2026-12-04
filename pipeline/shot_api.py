@@ -12,7 +12,7 @@ from PIL import Image
 from pipeline.story_api import story_store
 from pipeline.story_bible import StoryError, StoryConflict
 from pipeline.shot_pipeline import ShotEditingPipeline
-from pipeline.timeline_director import validate_shot
+from pipeline.shot_timeline import validate_shot
 from pipeline.voice_director import PRESETS, EMOTIONS
 from pipeline.chatgpt_browser import ChatGPTBrowser
 from pipeline.image_cleanup import clean_image_path

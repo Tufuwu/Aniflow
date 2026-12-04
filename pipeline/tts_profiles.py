@@ -38,7 +38,7 @@ def apply_audio_profile(audio_path, profile):
     """Apply the approved EQ/compression and two-pass normalization without retiming."""
     if not profile:
         return
-    from pipeline.timeline_director import audio_duration, ffmpeg_exe
+    from pipeline.media_utils import audio_duration, ffmpeg_exe
 
     path = Path(audio_path)
     temporary = path.with_name(f".{path.stem}.{uuid4().hex}.mp3")

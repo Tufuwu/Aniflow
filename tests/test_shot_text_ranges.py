@@ -8,7 +8,7 @@ import pytest
 from pipeline.shot_selector import ShotSelectorAgent, GlobalShotOptimizer, coverage_report
 from pipeline.shot_text_ranges import text_units, validate_ranges, build_mapping, mapped_text_units
 from pipeline.story_bible import StoryError
-from pipeline.timeline_director import TimelineDirector, validate_timeline
+from pipeline.shot_timeline import TimelineDirector, validate_timeline
 from test_semantic_alignment import mapped
 from test_shot_editing import chapter
 from test_manual_review_flow import ShotModel

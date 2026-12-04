@@ -9,7 +9,7 @@ import config
 from pipeline.story_bible import StoryBible, StoryConflict, StoryError, atomic_json, digest
 from pipeline.shot_selector import (ShotSelectorAgent, GlobalShotOptimizer, build_library,
                                     coverage_report, required_events, require)
-from pipeline.timeline_director import TimelineDirector, audio_duration, validate_shot, validate_timeline
+from pipeline.shot_timeline import TimelineDirector, audio_duration, validate_shot, validate_timeline
 from pipeline.voice_pipeline import VoicePipelineMixin
 from pipeline.semantic_grounding import attach_tts_boundaries
 from pipeline.human_review import manually_approved, segment_approved
@@ -242,7 +242,7 @@ class ShotEditingPipeline(ImageCleanupMixin, VoicePipelineMixin):
             require(TimelineDirector().build(state["groups"], state["audio"], state["library"]) == state["timeline"],
                     "时间轴已过期，请重新生成")
             assets = display_assets(self.story, source, state, self.store.root)
-            from pipeline.compositor import compose_story_timeline
+            from pipeline.postproduction.story_export import render_timeline as compose_story_timeline
             export_id = uuid4().hex
             directory = self.store.root / "exports" / export_id
             directory.parent.mkdir(parents=True, exist_ok=True)

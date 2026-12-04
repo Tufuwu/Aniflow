@@ -13,7 +13,7 @@ from test_shot_editing import chapter, speech_fixture, selected, wait_job
 from pipeline.elevenlabs_tts import ElevenLabsTTS
 from pipeline.shot_api import create_shot_blueprint
 from pipeline.story_bible import StoryError, StoryConflict
-from pipeline.timeline_director import validate_timeline, TimelineDirector
+from pipeline.shot_timeline import validate_timeline, TimelineDirector
 from pipeline.voice_audio import audio_review, synthesize_performance
 from pipeline.voice_director import VoiceDirector, expressive_text, plan_hash, validate_plan
 

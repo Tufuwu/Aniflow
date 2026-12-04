@@ -87,7 +87,7 @@ def black_edges(frame):
     return tuple(band(edge) for edge in (cols, rows, cols[::-1], rows[::-1]))
 
 
-def camera_matrix(source, target, pose, fit, frame=0, shake=0):
+def camera_matrix(source, target, pose, fit, frame=0, shake=0, fps=30):
     w, h = source
     out_w, out_h = target
     angle = math.radians(pose['rotation'])
@@ -97,8 +97,10 @@ def camera_matrix(source, target, pose, fit, frame=0, shake=0):
         scale = max(span_x / w, span_y / h) * pose['zoom']
     else:
         scale = min(out_w / (c * w + s * h), out_h / (s * w + c * h)) * pose['zoom']
-    x = pose['x'] * w + w * shake * math.sin(frame * 2.4) - .5
-    y = pose['y'] * h + h * shake * math.sin(frame * 1.7) - .5
+    t30 = frame * (30.0 / max(1.0, float(fps)))
+    shake_env = max(0.0, 1.0 - t30 / 15.0) if (shake and t30 < 15.0) else 0.0
+    x = pose['x'] * w + w * shake * shake_env * math.sin(t30 * 2.4) - .5
+    y = pose['y'] * h + h * shake * shake_env * math.sin(t30 * 1.7) - .5
     clamped = False
     if fit == 'cover':
         dx, dy = span_x / (2 * scale), span_y / (2 * scale)
@@ -124,13 +126,18 @@ def subject_cropped(subject, size, crop, matrix, target):
     return bool(np.any(projected < -.51) or np.any(projected > np.array(target) - .49))
 
 
-def transform(frame, target, matrix, fit):
-    if fit == 'cover':
-        return cv2.warpAffine(frame, matrix, target, borderMode=cv2.BORDER_REPLICATE)
+def blurred_background(frame, target, dim=0.48):
     h, w = frame.shape[:2]
     bg_size = (max(2, target[0] // 16), max(2, target[1] // 16))
     thumb = cv2.resize(frame, (max(2, min(w, 160)), max(2, min(h, 160))), interpolation=cv2.INTER_AREA)
     bg_matrix, _ = camera_matrix(thumb.shape[1::-1], bg_size, {'x': .5, 'y': .5, 'zoom': 1, 'rotation': 0}, 'cover')
     background = cv2.warpAffine(thumb, bg_matrix, bg_size, borderMode=cv2.BORDER_REPLICATE)
     background = cv2.resize(cv2.GaussianBlur(background, (0, 0), 2), target)
-    return cv2.warpAffine(frame, matrix, target, dst=background, borderMode=cv2.BORDER_TRANSPARENT)
+    return cv2.convertScaleAbs(background, alpha=dim, beta=0)
+
+
+def transform(frame, target, matrix, fit, background=None):
+    if fit == 'cover':
+        return cv2.warpAffine(frame, matrix, target, borderMode=cv2.BORDER_REPLICATE)
+    bg = background.copy() if background is not None else blurred_background(frame, target)
+    return cv2.warpAffine(frame, matrix, target, dst=bg, borderMode=cv2.BORDER_TRANSPARENT)

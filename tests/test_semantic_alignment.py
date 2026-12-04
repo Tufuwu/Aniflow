@@ -15,7 +15,7 @@ from pipeline.semantic_grounding import make_grounding, grounded_units, measured
 from pipeline.shot_selector import GlobalShotOptimizer, ShotSelectorAgent, required_events, coverage_report
 from pipeline.story_bible import StoryBible, StoryError, StoryConflict, digest
 from pipeline.story_pipeline import StoryPipeline
-from pipeline.timeline_director import TimelineDirector, validate_timeline
+from pipeline.shot_timeline import TimelineDirector, validate_timeline
 from test_engagement_flow import polish_payload
 
 

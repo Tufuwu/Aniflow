@@ -440,12 +440,15 @@ function renderSourceStep() {
             <option value="auto" selected>Auto (varied)</option>
             <option value="none">None (static)</option>
             <option value="random">Random</option>
-            <option value="zoom_in">Zoom in</option>
-            <option value="zoom_out">Zoom out</option>
-            <option value="slide_left">Pan left</option>
-            <option value="slide_right">Pan right</option>
-            <option value="slide_up">Pan up</option>
-            <option value="slide_down">Pan down</option>
+            <option value="push_slow">慢推 Push slow</option>
+            <option value="push_fast">快推 Push fast</option>
+            <option value="pull_back">拉远 Pull back</option>
+            <option value="pan_horizontal">水平平移 Pan horizontal</option>
+            <option value="pan_vertical">垂直平移 Pan vertical</option>
+            <option value="close_up">特写 Close-up</option>
+            <option value="center">居中推近 Center</option>
+            <option value="rotate">旋转 Rotate</option>
+            <option value="shake">震屏 Shake</option>
           </select>
         </div>
         <div class="form-group">
@@ -3728,12 +3731,15 @@ function renderVideoStep() {
           <label class="form-label">Animation Style</label>
           <select class="form-select" id="animationStyle">
             <option value="random">🎲 Random Mix (Varies each clip)</option>
-            <option value="zoom_in">🔍 Zoom In (Ken Burns)</option>
-            <option value="zoom_out">🔍 Zoom Out</option>
-            <option value="slide_left">← Slide from Right</option>
-            <option value="slide_right">→ Slide from Left</option>
-            <option value="slide_up">↑ Slide from Bottom</option>
-            <option value="slide_down">↓ Slide from Top</option>
+            <option value="push_slow">慢推 Push slow</option>
+            <option value="push_fast">快推 Push fast</option>
+            <option value="pull_back">拉远 Pull back</option>
+            <option value="pan_horizontal">水平平移 Pan horizontal</option>
+            <option value="pan_vertical">垂直平移 Pan vertical</option>
+            <option value="close_up">特写 Close-up</option>
+            <option value="center">居中推近 Center</option>
+            <option value="rotate">旋转 Rotate</option>
+            <option value="shake">震屏 Shake</option>
             <option value="none">⭕ None (Static)</option>
           </select>
           <div class="text-xs text-dim" style="margin-top: 4px;">

@@ -102,12 +102,13 @@ for d in [INPUT_DIR, OUTPUT_DIR, MODELS_DIR, TEMP_DIR, ASSETS_DIR, CAST_DIR,
 
 # Sub-asset directories
 BGM_DIR = os.path.join(ASSETS_DIR, "bgm")
+SFX_DIR = os.path.join(ASSETS_DIR, "sfx")
 WATERMARK_DIR = os.path.join(ASSETS_DIR, "watermarks")
 BACKGROUNDS_DIR = os.path.join(ASSETS_DIR, "backgrounds")
 INTROS_DIR = os.path.join(ASSETS_DIR, "intros")
 OUTROS_DIR = os.path.join(ASSETS_DIR, "outros")
 
-for d in [BGM_DIR, WATERMARK_DIR, BACKGROUNDS_DIR, INTROS_DIR, OUTROS_DIR]:
+for d in [BGM_DIR, SFX_DIR, WATERMARK_DIR, BACKGROUNDS_DIR, INTROS_DIR, OUTROS_DIR]:
     os.makedirs(d, exist_ok=True)
 
 # ─── YOLO Panel Detection ─────────────────────────────────────────
@@ -210,16 +211,8 @@ VIDEO_HEIGHT = 1080
 VIDEO_FPS = 30
 VIDEO_QUALITY = "medium"  # low, medium, high
 
-# Ken Burns effect settings
-KEN_BURNS_ZOOM_RANGE = (1.0, 1.15)  # zoom from 100% to 115%
-PAN_SPEED = 0.02  # pan speed factor
-
-# Scene animation types
-SCENE_ANIMATIONS = [
-    "zoom_in", "zoom_out", "pan_left", "pan_right",
-    "pan_up", "pan_down", "fade_in", "slide_left",
-    "slide_right", "slide_up", "ken_burns", "parallax"
-]
+# Camera motion / transitions are defined by pipeline.postproduction
+# (director.MOTIONS and timeline.TRANSITIONS); there is no separate Ken Burns setting.
 
 # Padding between panels (seconds)
 PANEL_PADDING = 0.3  # silence between panels

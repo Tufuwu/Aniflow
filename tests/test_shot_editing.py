@@ -17,7 +17,7 @@ from pipeline.shot_pipeline import ShotEditingPipeline
 from pipeline.shot_selector import (ShotSelectorAgent, GlobalShotOptimizer, build_library,
                                     coverage_report, same_information, visually_similar)
 from pipeline.story_bible import StoryBible, StoryConflict, StoryError
-from pipeline.timeline_director import TimelineDirector, audio_duration, validate_timeline
+from pipeline.shot_timeline import TimelineDirector, audio_duration, validate_timeline
 
 
 def speech_fixture(text, output_path, **kwargs):
@@ -324,11 +324,11 @@ def test_real_portrait_export_decodes_completely_and_preserves_previous_export(c
     saved=(root/'video.mp4').read_bytes()
     truncated=root/'truncated.mp4'
     truncated.write_bytes(saved[:len(saved)//2])
-    from pipeline.timeline_compositor import inspect_export
+    from pipeline.postproduction.story_export import inspect_export
     with pytest.raises(StoryError):
         inspect_export(truncated,state['timeline'])
     # Force a failed rerender; the last valid export pointer and file must remain intact.
-    import pipeline.timeline_compositor as compositor
+    import pipeline.postproduction.story_export as compositor
     original=compositor.render_timeline
     compositor.render_timeline=lambda *a,**kw: (_ for _ in ()).throw(StoryError('模拟编码失败'))
     try:

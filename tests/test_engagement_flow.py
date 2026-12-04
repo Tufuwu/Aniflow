@@ -19,8 +19,8 @@ from pipeline.fact_checker import FactChecker
 from pipeline.script_writer import ScriptWriter,narration_lint
 from pipeline.shot_selector import ShotSelectorAgent,GlobalShotOptimizer,build_library,required_events
 from pipeline.story_inputs import presentation_regions,compact_white_gutters
-from pipeline.timeline_compositor import ass_text
-from pipeline.timeline_director import subtitle_chunks
+from pipeline.postproduction.story_export import ass_text
+from pipeline.shot_timeline import subtitle_chunks
 from pipeline.preview_pipeline import preview_chapter
 from pipeline.story_model import StoryModel,SYSTEM,WRITER_SYSTEM
 

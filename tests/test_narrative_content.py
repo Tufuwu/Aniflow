@@ -11,7 +11,7 @@ from pipeline.shot_pipeline import ShotEditingPipeline
 from pipeline.shot_selector import ShotSelectorAgent, GlobalShotOptimizer
 from pipeline.story_bible import StoryBible, StoryConflict, StoryError
 from pipeline.story_pipeline import StoryPipeline
-from pipeline.timeline_director import semantic_alignment
+from pipeline.shot_timeline import semantic_alignment
 from test_engagement_flow import story, generate, polish_payload
 from test_semantic_alignment import mapped
 

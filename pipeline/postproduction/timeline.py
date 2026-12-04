@@ -16,7 +16,9 @@ EASING = {
     'ease_out': lambda t: 1 - (1 - t) ** 2,
     'ease_in_out': lambda t: t * t * (3 - 2 * t),
 }
-TRANSITIONS = {'cut', 'dissolve', 'black', 'slide', 'mask', 'zoom'}
+TRANSITIONS = {'cut', 'dissolve', 'black', 'white_flash', 'slide', 'mask', 'zoom', 'radial_blur'}
+GRADES = {'none', 'retro_vignette', 'warm_dim', 'dark_suspense', 'warm_bright', 'vignette_subtle'}
+FX = {'none', 'sweep_glow', 'pulse_rings', 'dust_motes', 'mist_drift', 'poison_smoke', 'candle_flicker', 'aura_pulse'}
 CAMERA = {'x': .5, 'y': .5, 'zoom': 1., 'rotation': 0.}
 
 
@@ -98,7 +100,7 @@ def validate(timeline):
             if transition['type'] == 'cut':
                 require(integer(overlap, 0, 0) and start >= previous_end, '硬切不得重叠')
             else:
-                minimum = 3 if transition['type'] == 'black' else 2
+                minimum = 3 if transition['type'] in ('black', 'white_flash') else 2
                 require(visual and index and integer(overlap, minimum, duration - 1) and start == previous_end - overlap and
                         start >= previous_end - track['clips'][index - 1]['duration'] + incoming_overlap + 1,
                         '转场帧数必须等于相邻镜头的重叠，且每个镜头至少保留一帧独立画面')
@@ -110,10 +112,11 @@ def validate(timeline):
                 require(clip.get('fit', 'cover') in ('cover', 'contain') and
                         number(clip.get('shake', 0), 0, .05) and number(clip.get('opacity', 1), 0, 1),
                         '无效的画面适配、抖动或透明度')
+                require(clip.get('grade', 'none') in GRADES and clip.get('fx', 'none') in FX, '无效的调色或特效预设')
                 keyframes(clip.get('camera', []), duration, {'x': (0, 1), 'y': (0, 1), 'zoom': (1, 4),
                                                            'rotation': (-360, 360)})
             else:
-                require(not {'rect', 'crop', 'subject', 'fit', 'shake', 'opacity', 'camera'}.intersection(clip),
+                require(not {'rect', 'crop', 'subject', 'fit', 'shake', 'opacity', 'camera', 'grade', 'fx'}.intersection(clip),
                         '音轨不接受画面参数')
             previous_end, incoming_overlap = start + duration, overlap
             total = max(total, previous_end)

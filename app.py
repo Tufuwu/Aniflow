@@ -161,12 +161,8 @@ def update_settings(name):
 def hardware_info():
     """Hardware info so the Speed Mode panel can suggest sensible defaults."""
     import platform as _platform
+    # The postproduction renderer always encodes with libx264; no hardware encoder is used.
     videotoolbox = False
-    try:
-        from pipeline.compositor import _probe_videotoolbox
-        videotoolbox = _probe_videotoolbox(30)
-    except Exception:
-        videotoolbox = False
     return jsonify({
         'cpu_count': os.cpu_count() or 4,
         'platform': _platform.system(),
@@ -2300,21 +2296,31 @@ def get_ollama_models():
 # ─── Asset Management ────────────────────────────────────────────
 @app.route('/api/assets/<asset_type>', methods=['GET'])
 def list_assets(asset_type):
-    dir_map = {'bgm': config.BGM_DIR, 'watermarks': config.WATERMARK_DIR,
+    dir_map = {'bgm': config.BGM_DIR, 'sfx': config.SFX_DIR, 'watermarks': config.WATERMARK_DIR,
                'backgrounds': config.BACKGROUNDS_DIR, 'intros': config.INTROS_DIR, 'outros': config.OUTROS_DIR}
     asset_dir = dir_map.get(asset_type)
     if not asset_dir:
         return jsonify({'error': 'Invalid asset type'}), 400
     files = []
-    for f in sorted(os.listdir(asset_dir)):
-        fp = os.path.join(asset_dir, f)
-        if os.path.isfile(fp):
-            files.append({'name': f, 'path': fp, 'size': os.path.getsize(fp)})
+    if asset_type == 'sfx':
+        for root, _, filenames in os.walk(asset_dir):
+            for f in sorted(filenames):
+                if f in ('.gitkeep', 'catalog.json'):
+                    continue
+                fp = os.path.join(root, f)
+                rel = os.path.relpath(fp, asset_dir).replace('\\', '/')
+                files.append({'name': rel, 'path': fp, 'size': os.path.getsize(fp)})
+        files.sort(key=lambda item: item['name'])
+    else:
+        for f in sorted(os.listdir(asset_dir)):
+            fp = os.path.join(asset_dir, f)
+            if os.path.isfile(fp) and f != '.gitkeep':
+                files.append({'name': f, 'path': fp, 'size': os.path.getsize(fp)})
     return jsonify(files)
 
 @app.route('/api/assets/<asset_type>/upload', methods=['POST'])
 def upload_asset(asset_type):
-    dir_map = {'bgm': config.BGM_DIR, 'watermarks': config.WATERMARK_DIR,
+    dir_map = {'bgm': config.BGM_DIR, 'sfx': config.SFX_DIR, 'watermarks': config.WATERMARK_DIR,
                'backgrounds': config.BACKGROUNDS_DIR, 'intros': config.INTROS_DIR, 'outros': config.OUTROS_DIR}
     asset_dir = dir_map.get(asset_type)
     if not asset_dir:

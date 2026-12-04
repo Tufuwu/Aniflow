@@ -13,7 +13,7 @@ from filelock import FileLock
 import imageio_ffmpeg
 import numpy as np
 
-from .media import (VideoFrames, black_edges, camera_matrix, ffmpeg, pixel_rect, probe, read_image,
+from .media import (VideoFrames, black_edges, blurred_background, camera_matrix, ffmpeg, pixel_rect, probe, read_image,
                     subject_cropped, transform)
 from .timeline import CAMERA, asset_paths, require, sample_curve, validate
 
@@ -22,12 +22,228 @@ SAMPLE_RATE = 48000
 FULL = [0, 0, 1, 1]
 
 
+_VIGNETTE_CACHE = {}
+
+
+def _vignette_mask(shape, strength):
+    key = (shape[0], shape[1], round(strength, 3))
+    mask = _VIGNETTE_CACHE.get(key)
+    if mask is None:
+        h, w = shape[:2]
+        yy, xx = np.ogrid[:h, :w]
+        ny = (yy - (h - 1) / 2.0) / max(1.0, h / 2.0)
+        nx = (xx - (w - 1) / 2.0) / max(1.0, w / 2.0)
+        dist = np.clip(np.sqrt(nx * nx + ny * ny) / 1.4142, 0.0, 1.0)
+        mask = (1.0 - strength * (dist ** 2.2)).astype(np.float32)[:, :, None]
+        _VIGNETTE_CACHE[key] = mask
+    return mask
+
+
+def apply_grade(frame, grade):
+    if not grade or grade == 'none':
+        return frame
+    f = frame.astype(np.float32)
+    if grade == 'retro_vignette':
+        # Slightly desaturated warm sepia-gray + soft radial vignette for flashback
+        gray = (0.114 * f[:, :, 0] + 0.587 * f[:, :, 1] + 0.299 * f[:, :, 2])[:, :, None]
+        f = f * 0.76 + gray * 0.24
+        f[:, :, 0] *= 0.92
+        f[:, :, 1] *= 0.97
+        f[:, :, 2] *= 1.04
+        f *= _vignette_mask(frame.shape, 0.36)
+    elif grade == 'warm_dim':
+        f *= 0.92
+        f[:, :, 0] *= 0.94
+        f[:, :, 2] *= 1.05
+        f *= _vignette_mask(frame.shape, 0.22)
+    elif grade == 'dark_suspense':
+        f *= 0.88
+        f[:, :, 0] *= 1.03
+        f[:, :, 2] *= 0.97
+        f *= _vignette_mask(frame.shape, 0.32)
+    elif grade == 'warm_bright':
+        f *= 1.04
+        f[:, :, 0] *= 0.97
+        f[:, :, 2] *= 1.03
+    elif grade == 'vignette_subtle':
+        f *= _vignette_mask(frame.shape, 0.22)
+    return np.clip(f, 0, 255).astype(np.uint8)
+
+
+_FX_CACHE = {}
+
+
+def _get_fog_field(h, w, seed=42):
+    key = ('fog', h, w, seed)
+    field = _FX_CACHE.get(key)
+    if field is None:
+        rng = np.random.default_rng(seed)
+        small = rng.random((max(8, h // 48), max(8, w // 48)), dtype=np.float32)
+        up = cv2.resize(small, (w, h), interpolation=cv2.INTER_CUBIC)
+        up = cv2.GaussianBlur(up, (0, 0), sigmaX=max(12.0, w / 36.0))
+        lo, hi = float(up.min()), float(up.max())
+        field = (up - lo) / max(1e-5, hi - lo)
+        _FX_CACHE[key] = field
+    return field
+
+
+def _get_motes(seed=7, count=36):
+    key = ('motes', seed, count)
+    motes = _FX_CACHE.get(key)
+    if motes is None:
+        rng = np.random.default_rng(seed)
+        # (x0, y0, vx, vy, radius_px, phase, brightness)
+        motes = [
+            (
+                float(rng.random()),
+                float(rng.random()),
+                float(rng.uniform(-0.025, 0.035)),
+                float(rng.uniform(-0.09, -0.025)),
+                int(rng.integers(2, 6)),
+                float(rng.uniform(0, 6.28)),
+                float(rng.uniform(0.35, 0.85)),
+            )
+            for _ in range(count)
+        ]
+        _FX_CACHE[key] = motes
+    return motes
+
+
+def apply_fx(frame, fx, local, duration, fps=30, matrix=None, src_size=None, fx_origin=None):
+    if not fx or fx == 'none':
+        return frame
+    h, w = frame.shape[:2]
+    t = local / max(1, duration - 1)
+    sec = local / max(1.0, float(fps))
+    if fx == 'sweep_glow':
+        # Soft diagonal white light sweep across the frame once (computed at 1/4 res for fast 4K)
+        pos = -0.3 + 1.6 * t
+        sw, sh = max(64, w // 4), max(64, h // 4)
+        yy = np.linspace(0.0, 1.0, sh, dtype=np.float32)[:, None]
+        xx = np.linspace(0.0, 1.0, sw, dtype=np.float32)[None, :]
+        diag = xx * 0.75 + yy * 0.25
+        band_s = np.clip(np.exp(-((diag - pos) / 0.085) ** 2) * 0.24 * 255.0, 0, 255).astype(np.uint8)
+        band = cv2.resize(band_s, (w, h), interpolation=cv2.INTER_LINEAR)
+        return cv2.add(frame, cv2.merge([band, band, band]))
+    if fx == 'pulse_rings':
+        # Expanding concentric translucent rings locked to image-space anchor (moves/zooms/shakes with camera)
+        if matrix is not None and src_size is not None:
+            src_w, src_h = src_size
+            ax, ay = (float(fx_origin[0]), float(fx_origin[1])) if fx_origin else (0.5, 0.5)
+            sx = ax * src_w - 0.5
+            sy = ay * src_h - 0.5
+            cx = int(round(float(matrix[0, 0] * sx + matrix[0, 1] * sy + matrix[0, 2])))
+            cy = int(round(float(matrix[1, 0] * sx + matrix[1, 1] * sy + matrix[1, 2])))
+            cam_scale = math.hypot(float(matrix[0, 0]), float(matrix[1, 0]))
+            max_r = max(24, int(round(min(src_w, src_h) * 0.44 * cam_scale)))
+        else:
+            cx, cy = w // 2, h // 2
+            max_r = int(min(w, h) * 0.48)
+        overlay = frame.copy()
+        thick = max(3, round(3.5 * (w / 1440.0)))
+        for phase in (0.0, 0.33, 0.66):
+            p = (t * 2.2 + phase) % 1.0
+            r = max(8, int(max_r * (0.14 + 0.86 * p)))
+            alpha = 0.28 * (1.0 - p)
+            cv2.circle(overlay, (cx, cy), r, (210, 225, 255), thick, cv2.LINE_AA)
+            frame = cv2.addWeighted(frame, 1.0 - alpha, overlay, alpha, 0)
+            overlay = frame.copy()
+        return frame
+    if fx == 'dust_motes':
+        # Floating soft warm dust particles drifting gently across interior scenes (1/2 res blur for 4x faster 4K)
+        lw, lh = max(64, w // 2), max(64, h // 2)
+        layer = np.zeros((lh, lw, 3), dtype=np.uint8)
+        r_scale = lw / 720.0
+        for x0, y0, vx, vy, rad, phase, br in _get_motes(seed=11, count=34):
+            px = int(((x0 + vx * sec + 0.012 * math.sin(sec * 1.3 + phase)) % 1.0) * lw)
+            py = int(((y0 + vy * sec) % 1.0) * lh)
+            twinkle = 0.55 + 0.45 * math.sin(sec * 2.6 + phase)
+            val = int(255 * br * twinkle)
+            cv2.circle(layer, (px, py), max(1, round(rad * 0.5 * r_scale)), (int(val * 0.78), int(val * 0.92), val), -1, cv2.LINE_AA)
+        layer = cv2.GaussianBlur(layer, (0, 0), sigmaX=1.3 * r_scale)
+        layer_full = cv2.resize(layer, (w, h), interpolation=cv2.INTER_LINEAR)
+        return cv2.addWeighted(frame, 1.0, layer_full, 0.48, 0)
+    if fx == 'mist_drift':
+        # Layered drifting cool white mist sweeping horizontally across night/fog scenes (1/4 res fog field)
+        sw, sh = max(64, w // 4), max(64, h // 4)
+        f1 = _get_fog_field(sh, sw, seed=101)
+        f2 = _get_fog_field(sh, sw, seed=202)
+        s1 = np.roll(f1, int(sec * 55 * (sw / 1440.0)) % sw, axis=1)
+        s2 = np.roll(f2, -int(sec * 34 * (sw / 1440.0)) % sw, axis=1)
+        y_fade = np.linspace(0.25, 1.0, sh, dtype=np.float32)[:, None]
+        fog_s = np.clip((s1 * 0.6 + s2 * 0.4 - 0.32) * 1.45, 0.0, 1.0) * y_fade * 0.28
+        fog = cv2.resize(fog_s, (w, h), interpolation=cv2.INTER_LINEAR)[:, :, None]
+        out = frame.astype(np.float32) * (1.0 - fog) + np.array([235.0, 225.0, 215.0], dtype=np.float32) * fog
+        return np.clip(out, 0, 255).astype(np.uint8)
+    if fx == 'poison_smoke':
+        # Rising translucent emerald-green toxic mist wisps (1/4 res fog field)
+        sw, sh = max(64, w // 4), max(64, h // 4)
+        f1 = _get_fog_field(sh, sw, seed=303)
+        f2 = _get_fog_field(sh, sw, seed=404)
+        s1 = np.roll(np.roll(f1, -int(sec * 48 * (sh / 1160.0)) % sh, axis=0), int(sec * 22 * (sw / 1440.0)) % sw, axis=1)
+        s2 = np.roll(np.roll(f2, -int(sec * 30 * (sh / 1160.0)) % sh, axis=0), -int(sec * 18 * (sw / 1440.0)) % sw, axis=1)
+        y_fade = np.linspace(0.30, 1.0, sh, dtype=np.float32)[:, None]
+        smoke_s = np.clip((s1 * 0.55 + s2 * 0.45 - 0.30) * 1.5, 0.0, 1.0) * y_fade * 0.30
+        smoke = cv2.resize(smoke_s, (w, h), interpolation=cv2.INTER_LINEAR)[:, :, None]
+        out = frame.astype(np.float32) * (1.0 - smoke) + np.array([75.0, 235.0, 95.0], dtype=np.float32) * smoke
+        return np.clip(out, 0, 255).astype(np.uint8)
+    if fx == 'candle_flicker':
+        # Organic warm amber candlelight breathing + floating ash/dust motes
+        flicker = 1.0 + 0.045 * math.sin(sec * 7.3) + 0.025 * math.sin(sec * 13.7 + 1.2)
+        out = frame.astype(np.float32)
+        out[:, :, 0] *= (0.95 * flicker)
+        out[:, :, 1] *= (0.99 * flicker)
+        out[:, :, 2] *= (1.04 * flicker)
+        base = np.clip(out, 0, 255).astype(np.uint8)
+        lw, lh = max(64, w // 2), max(64, h // 2)
+        layer = np.zeros((lh, lw, 3), dtype=np.uint8)
+        r_scale = lw / 720.0
+        for x0, y0, vx, vy, rad, phase, br in _get_motes(seed=29, count=26):
+            px = int(((x0 + vx * sec * 0.7) % 1.0) * lw)
+            py = int(((y0 + vy * sec * 0.8) % 1.0) * lh)
+            twinkle = 0.5 + 0.5 * math.sin(sec * 3.2 + phase)
+            val = int(245 * br * twinkle)
+            cv2.circle(layer, (px, py), max(1, round(rad * 0.5 * r_scale)), (int(val * 0.45), int(val * 0.75), val), -1, cv2.LINE_AA)
+        layer = cv2.GaussianBlur(layer, (0, 0), sigmaX=1.2 * r_scale)
+        layer_full = cv2.resize(layer, (w, h), interpolation=cv2.INTER_LINEAR)
+        return cv2.addWeighted(base, 1.0, layer_full, 0.42, 0)
+    if fx == 'aura_pulse':
+        # Subtle pulsing dark-crimson edge pressure + rising dark-red embers
+        pulse = 0.22 + 0.14 * (0.5 + 0.5 * math.sin(sec * 5.2))
+        vig = _vignette_mask(frame.shape, pulse)
+        out = frame.astype(np.float32) * vig
+        edge = 1.0 - vig
+        out[:, :, 2] += edge[:, :, 0] * 78.0
+        base = np.clip(out, 0, 255).astype(np.uint8)
+        lw, lh = max(64, w // 2), max(64, h // 2)
+        layer = np.zeros((lh, lw, 3), dtype=np.uint8)
+        r_scale = lw / 720.0
+        for x0, y0, vx, vy, rad, phase, br in _get_motes(seed=53, count=28):
+            px = int(((x0 + vx * sec) % 1.0) * lw)
+            py = int(((y0 + vy * sec * 1.9) % 1.0) * lh)
+            val = int(235 * br * (0.5 + 0.5 * math.sin(sec * 6.0 + phase)))
+            cv2.circle(layer, (px, py), max(1, round(rad * 0.5 * r_scale)), (int(val * 0.2), int(val * 0.28), val), -1, cv2.LINE_AA)
+        layer = cv2.GaussianBlur(layer, (0, 0), sigmaX=1.3 * r_scale)
+        layer_full = cv2.resize(layer, (w, h), interpolation=cv2.INTER_LINEAR)
+        return cv2.addWeighted(base, 1.0, layer_full, 0.45, 0)
+    return frame
+
+
 def transition_frame(previous, current, kind, progress):
+    if progress <= 0:
+        return previous
+    if progress >= 1:
+        return current
     if kind == 'dissolve':
         return cv2.addWeighted(previous, 1 - progress, current, progress, 0)
     if kind == 'black':
         weight = abs(2 * progress - 1)
         return cv2.convertScaleAbs(previous if progress < .5 else current, alpha=weight)
+    if kind == 'white_flash':
+        base = previous if progress < .5 else current
+        flash = 1.0 - abs(2 * progress - 1)
+        white = np.full_like(base, 255)
+        return cv2.addWeighted(base, 1 - flash, white, flash, 0)
     if kind == 'zoom':
         height, width = previous.shape[:2]
         def zoom(frame, factor):
@@ -35,6 +251,20 @@ def transition_frame(previous, current, kind, progress):
             return cv2.warpAffine(frame, matrix, (width, height), borderMode=cv2.BORDER_REPLICATE)
         return cv2.addWeighted(zoom(previous, 1 + .25 * progress), 1 - progress,
                                zoom(current, 1 + .25 * (1 - progress)), progress, 0)
+    if kind == 'radial_blur':
+        height, width = previous.shape[:2]
+        intensity = math.sin(progress * math.pi)
+        def rblur(frame, amount):
+            if amount < 1e-3:
+                return frame
+            acc = frame.astype(np.float32)
+            scales = (1.0 + 0.04 * amount, 1.0 + 0.09 * amount, 1.0 + 0.15 * amount, 1.0 + 0.22 * amount)
+            for s in scales:
+                m = cv2.getRotationMatrix2D(((width - 1) / 2, (height - 1) / 2), 0, s)
+                acc += cv2.warpAffine(frame, m, (width, height), borderMode=cv2.BORDER_REPLICATE)
+            return np.clip(acc / (1 + len(scales)), 0, 255).astype(np.uint8)
+        return cv2.addWeighted(rblur(previous, intensity), 1 - progress,
+                               rblur(current, intensity), progress, 0)
     width = previous.shape[1]
     split = round(width * progress)
     result = previous.copy()
@@ -51,7 +281,8 @@ class ClipReader:
     def __init__(self, clip, asset, path, fps, report):
         self.clip = clip
         self.report = report
-        self.image = self.video = None
+        self.image = self.video = self.bg = None
+        self.bg_key = None
         self.position = 0.
         self.fps = fps
         self.camera = sample_curve(clip.get('camera', []), clip['duration'], CAMERA)
@@ -73,12 +304,22 @@ class ClipReader:
         frame = source[top:bottom, left:right]
         fit = self.clip.get('fit', 'cover')
         matrix, clamped = camera_matrix(frame.shape[1::-1], target, next(self.camera), fit, local,
-                                        self.clip.get('shake', 0))
+                                        self.clip.get('shake', 0), fps=self.fps)
         if clamped:
             self.report['camera_clamped_frames'] += 1
         if subject_cropped(self.clip.get('subject'), (w, h), crop, matrix, target):
             self.report['subject_cropped_frames'] += 1
-        rendered = transform(frame, target, matrix, fit)
+        bg = None
+        if self.kind == 'image' and fit == 'contain':
+            if self.bg is None or self.bg_key != target:
+                self.bg = blurred_background(frame, target)
+                self.bg_key = target
+            bg = self.bg
+        rendered = transform(frame, target, matrix, fit, background=bg)
+        rendered = apply_grade(rendered, self.clip.get('grade', 'none'))
+        rendered = apply_fx(rendered, self.clip.get('fx', 'none'), local, self.clip['duration'], fps=self.fps,
+                            matrix=matrix, src_size=(frame.shape[1], frame.shape[0]),
+                            fx_origin=self.clip.get('fx_origin'))
         last = self.clip['duration'] - 1
         if local % max(1, self.fps // 2) == 0 or local == last:
             key = 'rendered_black_edges'
@@ -92,7 +333,7 @@ class ClipReader:
         if self.video is not None:
             self.video.close()
             self.video = None
-        self.image = None
+        self.image = self.bg = None
 
 
 def timeline_size(canvas, preview):
@@ -158,7 +399,7 @@ def draw_track(canvas, active, readers, frame):
         transition = current['transition']
         progress = (frame - current['start']) / (transition['frames'] - 1)
         visual_progress = progress
-        if transition['type'] == 'black':
+        if transition['type'] in ('black', 'white_flash'):
             offset = frame - current['start']
             middle = transition['frames'] // 2
             visual_progress = (offset / middle / 2 if offset <= middle else

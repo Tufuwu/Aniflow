@@ -1,0 +1,1455 @@
+{
+  "version": 1,
+  "description": "AniFlow 本地音效素材库索引（按场景分类，已去除逐字节重复副本）",
+  "categories": {
+    "weather": "天气与自然（雷电、风声、雨声等）",
+    "combat": "战斗与兵器（拔剑、格挡、打击等）",
+    "door": "门窗开关与敲门",
+    "footsteps": "不同地面脚步声",
+    "objects": "物品拟音（铁链、玻璃、钥匙、倒水等）",
+    "animals": "动物声音",
+    "impacts": "重击、电影低音与反转冲击",
+    "magic": "魔法、元素与异能（冰冻、施法等）",
+    "horror": "惊悚、心理压迫、心跳、耳鸣与怪物黏液",
+    "ambience": "场景氛围与环境铺底（人群、酒馆、低频空间暗涌等）",
+    "comedy": "喜剧吐槽、动漫提示音、警报与拟人反应"
+  },
+  "items": [
+    {
+      "id": "weather/121946__hantorio__thunder_close_boem",
+      "category": "weather",
+      "file": "weather/121946__hantorio__thunder_close_boem.wav",
+      "label_zh": "近距离闷雷轰鸣",
+      "tags": [
+        "雷声",
+        "近雷",
+        "轰鸣",
+        "压迫"
+      ],
+      "duration_sec": 22.866,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 4392932,
+      "format": "wav",
+      "sha256": "d363228879bb3fb7529e9962664bd00a4b0cd29965b486931a96276d128dce5f"
+    },
+    {
+      "id": "weather/136971__dwoboyle__ambiance-heavy-rain-loop",
+      "category": "weather",
+      "file": "weather/136971__dwoboyle__ambiance-heavy-rain-loop.wav",
+      "label_zh": "大雨环境（可循环）",
+      "tags": [
+        "雨声",
+        "大雨",
+        "暴雨",
+        "环境",
+        "循环",
+        "夜晚"
+      ],
+      "duration_sec": 60.0,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 17281156,
+      "format": "wav",
+      "sha256": "eec4f10d8f4252905112a7aa42ed0e3c22d17466af8905632f9e7c2ccc2fcb45"
+    },
+    {
+      "id": "weather/167034__soundrecorder7__light-rain",
+      "category": "weather",
+      "file": "weather/167034__soundrecorder7__light-rain.wav",
+      "label_zh": "小雨环境",
+      "tags": [
+        "雨声",
+        "小雨",
+        "细雨",
+        "环境",
+        "氛围"
+      ],
+      "duration_sec": 26.32,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 4643726,
+      "format": "wav",
+      "sha256": "33429154b0bed03045b911bb3fbd2408f3c38e5d0e13105c7736a44e9657db61"
+    },
+    {
+      "id": "weather/22033__ionizing__big_lightning_with_dc_spike_reverse",
+      "category": "weather",
+      "file": "weather/22033__ionizing__big_lightning_with_dc_spike_reverse.wav",
+      "label_zh": "强闪电倒放蓄力雷击",
+      "tags": [
+        "闪电",
+        "雷击",
+        "反转",
+        "蓄力",
+        "冲击"
+      ],
+      "duration_sec": 29.867,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 5734532,
+      "format": "wav",
+      "sha256": "a1198533c9ddb2d8bc6431f5fe26e080ac90315b084daeaae268aa254f4235bd"
+    },
+    {
+      "id": "weather/22331__sleepcircle__wind",
+      "category": "weather",
+      "file": "weather/22331__sleepcircle__wind.ogg",
+      "label_zh": "风声环境",
+      "tags": [
+        "风声",
+        "刮风",
+        "环境",
+        "荒凉",
+        "夜晚"
+      ],
+      "duration_sec": 34.23,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 992402,
+      "format": "ogg",
+      "sha256": "efbbe4da6452cc3bd637ad2f95ef65b2ac9adb2a4cf41cd90890db37cde2ffa9"
+    },
+    {
+      "id": "weather/238302__noisenoir__lightningcrash",
+      "category": "weather",
+      "file": "weather/238302__noisenoir__lightningcrash.wav",
+      "label_zh": "雷击炸响",
+      "tags": [
+        "雷声",
+        "闪电",
+        "炸雷",
+        "雷雨",
+        "震撼"
+      ],
+      "duration_sec": 38.0,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 10055456,
+      "format": "wav",
+      "sha256": "0d7baa6abe1b9f7e6e7b92337da8dbf88e59579b835326b368655f2adb02df31"
+    },
+    {
+      "id": "weather/397091__janbezouska__soft-tonal-wind_01",
+      "category": "weather",
+      "file": "weather/397091__janbezouska__soft-tonal-wind_01.wav",
+      "label_zh": "柔和调性风声（版1）",
+      "tags": [
+        "风声",
+        "微风",
+        "氛围",
+        "空灵",
+        "环境"
+      ],
+      "duration_sec": 59.721,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 17473592,
+      "format": "wav",
+      "sha256": "d4bed6c31d254d5be2006130d91b19d94f0ebfc9d95832a92b3a1dc906974acf"
+    },
+    {
+      "id": "weather/397092__janbezouska__soft-tonal-wind_02",
+      "category": "weather",
+      "file": "weather/397092__janbezouska__soft-tonal-wind_02.wav",
+      "label_zh": "柔和调性风声（版2）",
+      "tags": [
+        "风声",
+        "微风",
+        "氛围",
+        "空灵",
+        "环境"
+      ],
+      "duration_sec": 59.721,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 17473592,
+      "format": "wav",
+      "sha256": "ab3295e9bcfdf9714706f14d8f5b99dd2b2c999cf96094733c2f294473a9ae4d"
+    },
+    {
+      "id": "weather/399656__bajko__sfx_thunder-blast",
+      "category": "weather",
+      "file": "weather/399656__bajko__sfx_thunder-blast.wav",
+      "label_zh": "爆发性雷暴",
+      "tags": [
+        "雷暴",
+        "雷声",
+        "爆发",
+        "登场"
+      ],
+      "duration_sec": 17.321,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 4988570,
+      "format": "wav",
+      "sha256": "02892354e7b07ac154d926011db37febbab2e09c8c8a47b4b0aa40887157eae0"
+    },
+    {
+      "id": "combat/184422__qubodup__sword-slash-attack",
+      "category": "combat",
+      "file": "combat/184422__qubodup__sword-slash-attack.flac",
+      "label_zh": "挥剑斩击",
+      "tags": [
+        "挥剑",
+        "斩击",
+        "刀剑",
+        "攻击",
+        "战斗"
+      ],
+      "duration_sec": 4.73,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 232018,
+      "format": "flac",
+      "sha256": "91fe15a408d722f3dfc40a3427955e23d3ef2733003b8a68d1cf45b1a89bda31"
+    },
+    {
+      "id": "combat/320521__deleted_user_2906614__unsheathed-blade",
+      "category": "combat",
+      "file": "combat/320521__deleted_user_2906614__unsheathed-blade.ogg",
+      "label_zh": "利刃出鞘",
+      "tags": [
+        "拔剑",
+        "出鞘",
+        "利刃",
+        "刀剑",
+        "战斗"
+      ],
+      "duration_sec": 3.0,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 45771,
+      "format": "ogg",
+      "sha256": "2f872b6696a04bac3714a24bf50b1d7ba51abf2754cdb0fc9c4649a44d2b729c"
+    },
+    {
+      "id": "combat/351372__wilhellboy__lightringingclang",
+      "category": "combat",
+      "file": "combat/351372__wilhellboy__lightringingclang.mp3",
+      "label_zh": "轻脆兵器金属碰撞",
+      "tags": [
+        "格挡",
+        "兵器碰撞",
+        "金属",
+        "脆响",
+        "战斗"
+      ],
+      "duration_sec": 0.84,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 13791,
+      "format": "mp3",
+      "sha256": "fe1f84ab6b82123b23ea04856bc3169d052ce9836b200dd4e999505d1bfd9aa6"
+    },
+    {
+      "id": "combat/718790__department64__sword-shing-10",
+      "category": "combat",
+      "file": "combat/718790__department64__sword-shing-10.flac",
+      "label_zh": "拔剑金属脆响（版1）",
+      "tags": [
+        "拔剑",
+        "刀剑",
+        "利刃",
+        "金属",
+        "战斗"
+      ],
+      "duration_sec": 1.33,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 178403,
+      "format": "flac",
+      "sha256": "43e7aa9a2b3fd8668e5c8ab3d93ba2c1c691a52bb82b8617f6a96a877f2b8b5e"
+    },
+    {
+      "id": "combat/718811__department64__sword-shing-30",
+      "category": "combat",
+      "file": "combat/718811__department64__sword-shing-30.flac",
+      "label_zh": "拔剑金属脆响（版2）",
+      "tags": [
+        "拔剑",
+        "刀剑",
+        "利刃",
+        "金属",
+        "战斗"
+      ],
+      "duration_sec": 1.4,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 178022,
+      "format": "flac",
+      "sha256": "14670a80c2d19600b8d13631d684c2f79aa896dc8789cb8541f5abae65615bb9"
+    },
+    {
+      "id": "combat/718814__department64__sword-shing-33",
+      "category": "combat",
+      "file": "combat/718814__department64__sword-shing-33.flac",
+      "label_zh": "拔剑金属脆响（版3）",
+      "tags": [
+        "拔剑",
+        "刀剑",
+        "利刃",
+        "金属",
+        "战斗"
+      ],
+      "duration_sec": 0.99,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 149105,
+      "format": "flac",
+      "sha256": "4d677001ad5b92a8e1076d26a988cb4b8d2a40070c27d1be558db779f3eee8d0"
+    },
+    {
+      "id": "combat/842514__artninja__custom_multiple_demolition_large_rapid_implosion_explsion_sound_ufotable_style_01182026",
+      "category": "combat",
+      "file": "combat/842514__artninja__custom_multiple_demolition_large_rapid_implosion_explsion_sound_ufotable_style_01182026.wav",
+      "label_zh": "动漫风连环内爆/大爆炸",
+      "tags": [
+        "爆炸",
+        "连环爆破",
+        "内爆",
+        "大招",
+        "动漫",
+        "震撼"
+      ],
+      "duration_sec": 30.803,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 10867822,
+      "format": "wav",
+      "sha256": "fcde76f2c6fa300e21e271e3c1b38c7ba4c7da117654b3474bb3e03a1e47d581"
+    },
+    {
+      "id": "combat/847838__posdesigndesom__fghtimpt_punch-sounds-strong_guilherme-gabriel-leonardo_dsba",
+      "category": "combat",
+      "file": "combat/847838__posdesigndesom__fghtimpt_punch-sounds-strong_guilherme-gabriel-leonardo_dsba.wav",
+      "label_zh": "强力拳脚重击",
+      "tags": [
+        "拳击",
+        "打斗",
+        "重击",
+        "肉搏",
+        "战斗"
+      ],
+      "duration_sec": 6.866,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 1981678,
+      "format": "wav",
+      "sha256": "fda39769bba4621750df9d069feee740a0b2a645972bf4d7a4d9b048bce7af85"
+    },
+    {
+      "id": "door/15419__pagancow__dorm-door-opening",
+      "category": "door",
+      "file": "door/15419__pagancow__dorm-door-opening.wav",
+      "label_zh": "房间推门开启",
+      "tags": [
+        "开门",
+        "房门",
+        "室内",
+        "进入"
+      ],
+      "duration_sec": 1.789,
+      "sample_rate": 48000,
+      "channels": 1,
+      "size_bytes": 171796,
+      "format": "wav",
+      "sha256": "6262b57af13bb92197d62b4d7bfdc96b97202c48a45f80cc00be5a76f026859c"
+    },
+    {
+      "id": "door/256513__hunter4708__knock-on-the-door",
+      "category": "door",
+      "file": "door/256513__hunter4708__knock-on-the-door.wav",
+      "label_zh": "沉稳敲门声",
+      "tags": [
+        "敲门",
+        "房门",
+        "沉重"
+      ],
+      "duration_sec": 7.0,
+      "sample_rate": 96000,
+      "channels": 2,
+      "size_bytes": 2688242,
+      "format": "wav",
+      "sha256": "e2c4638695f1a7ff09991ae0abe1f23de7b5b45be2f72d6da64aa4ce67582cbb"
+    },
+    {
+      "id": "door/268500__wjtaylor__door_knock",
+      "category": "door",
+      "file": "door/268500__wjtaylor__door_knock.mp3",
+      "label_zh": "清脆敲门声",
+      "tags": [
+        "敲门",
+        "房门",
+        "来访"
+      ],
+      "duration_sec": 2.09,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 51178,
+      "format": "mp3",
+      "sha256": "6cb4f72754e340f222c6dc078228736c7d93fed9ffc9deb4f250b4aec1c5bd9e"
+    },
+    {
+      "id": "door/59494__trautwein__iron-gate-street",
+      "category": "door",
+      "file": "door/59494__trautwein__iron-gate-street.wav",
+      "label_zh": "街头铁门开关",
+      "tags": [
+        "铁门",
+        "大门",
+        "金属门",
+        "室外"
+      ],
+      "duration_sec": 15.771,
+      "sample_rate": 44100,
+      "channels": 1,
+      "size_bytes": 1391004,
+      "format": "wav",
+      "sha256": "258650ff228581b7eed20edd7f616c2a26d8425dc357dff5ba3a164c599ead33"
+    },
+    {
+      "id": "door/814881__audiopapkin__closing-large-metal-door-003",
+      "category": "door",
+      "file": "door/814881__audiopapkin__closing-large-metal-door-003.wav",
+      "label_zh": "大型金属重门关闭（版2）",
+      "tags": [
+        "关门",
+        "铁门",
+        "重门",
+        "金属门",
+        "封闭"
+      ],
+      "duration_sec": 6.33,
+      "sample_rate": 96000,
+      "channels": 2,
+      "size_bytes": 4858844,
+      "format": "wav",
+      "sha256": "507c6753bee52764c3e788e85efa7f891cbbe9c80a7439063ea1015a682d2ea0"
+    },
+    {
+      "id": "door/814976__audiopapkin__closing-large-metal-door-001",
+      "category": "door",
+      "file": "door/814976__audiopapkin__closing-large-metal-door-001.wav",
+      "label_zh": "大型金属重门关闭（版1）",
+      "tags": [
+        "关门",
+        "铁门",
+        "重门",
+        "金属门",
+        "封闭"
+      ],
+      "duration_sec": 5.25,
+      "sample_rate": 96000,
+      "channels": 2,
+      "size_bytes": 4030548,
+      "format": "wav",
+      "sha256": "e3a85bfcda37968b589a8d2889985e3aa948b0f962a0a3c956ee5c2b8264ff5d"
+    },
+    {
+      "id": "footsteps/19292__martian__footstep-on-wood-foley",
+      "category": "footsteps",
+      "file": "footsteps/19292__martian__footstep-on-wood-foley.wav",
+      "label_zh": "木地板脚步声",
+      "tags": [
+        "脚步",
+        "木地板",
+        "室内",
+        "走路"
+      ],
+      "duration_sec": 17.0,
+      "sample_rate": 44100,
+      "channels": 1,
+      "size_bytes": 1505462,
+      "format": "wav",
+      "sha256": "050553c6ebd658dc1b3d3bd01a92e2107d9d6b7356c0f2ba3a33ae2d3cde9895"
+    },
+    {
+      "id": "footsteps/244310__johnsonbrandediting__walking-on-pavement",
+      "category": "footsteps",
+      "file": "footsteps/244310__johnsonbrandediting__walking-on-pavement.wav",
+      "label_zh": "户外路面持续步行",
+      "tags": [
+        "脚步",
+        "走路",
+        "街道",
+        "室外",
+        "路面"
+      ],
+      "duration_sec": 53.006,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 15292220,
+      "format": "wav",
+      "sha256": "81ad3bcb058462b60ba8599335fec4bed7373d08a8dc15feb3cfd866262c0066"
+    },
+    {
+      "id": "footsteps/50724__rutgermuller__footsteps-metallic-muffled-louder",
+      "category": "footsteps",
+      "file": "footsteps/50724__rutgermuller__footsteps-metallic-muffled-louder.wav",
+      "label_zh": "金属地面沉闷脚步",
+      "tags": [
+        "脚步",
+        "金属",
+        "楼梯",
+        "走廊",
+        "压迫"
+      ],
+      "duration_sec": 5.655,
+      "sample_rate": 44100,
+      "channels": 1,
+      "size_bytes": 501536,
+      "format": "wav",
+      "sha256": "ddb84faad60c26fc9d37774b227227fd95b80aeb3c5768cf292cc9f806f92fdc"
+    },
+    {
+      "id": "objects/188606__timpryor__wood-creak",
+      "category": "objects",
+      "file": "objects/188606__timpryor__wood-creak.wav",
+      "label_zh": "木头吱呀声（门轴/地板/椅子）",
+      "tags": [
+        "吱呀",
+        "木头",
+        "门轴",
+        "椅子",
+        "老地板",
+        "悬疑"
+      ],
+      "duration_sec": 1.605,
+      "sample_rate": 96000,
+      "channels": 2,
+      "size_bytes": 925804,
+      "format": "wav",
+      "sha256": "b3926351e1aa1e2d3d4672068a69730a9e4ccabc94aaf00d34431fba9a2e3bae"
+    },
+    {
+      "id": "objects/19291__martian__foley-cloth-rustle",
+      "category": "objects",
+      "file": "objects/19291__martian__foley-cloth-rustle.wav",
+      "label_zh": "衣物摩擦声（短促）",
+      "tags": [
+        "衣物",
+        "布料",
+        "摩擦",
+        "动作",
+        "日常"
+      ],
+      "duration_sec": 2.676,
+      "sample_rate": 44100,
+      "channels": 1,
+      "size_bytes": 237136,
+      "format": "wav",
+      "sha256": "726df27268b509eeac93f2048faa1155e516cf6bc0686bed42243d267048b291"
+    },
+    {
+      "id": "objects/204016__duckduckpony__clothing_shirtsandpants_rustling",
+      "category": "objects",
+      "file": "objects/204016__duckduckpony__clothing_shirtsandpants_rustling.wav",
+      "label_zh": "衣裤持续摩擦整理声",
+      "tags": [
+        "衣物",
+        "布料",
+        "摩擦",
+        "穿衣",
+        "动作"
+      ],
+      "duration_sec": 49.664,
+      "sample_rate": 96000,
+      "channels": 2,
+      "size_bytes": 28607620,
+      "format": "wav",
+      "sha256": "379b07afa37856a2c69cdd7cb7653151c02c22515e831c2031f0c0fb564c9701"
+    },
+    {
+      "id": "objects/257957__fillsoko__pouring-water-into-glass",
+      "category": "objects",
+      "file": "objects/257957__fillsoko__pouring-water-into-glass.wav",
+      "label_zh": "向玻璃杯倒水",
+      "tags": [
+        "倒水",
+        "玻璃杯",
+        "倒茶",
+        "室内",
+        "日常"
+      ],
+      "duration_sec": 24.97,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 4437504,
+      "format": "wav",
+      "sha256": "30a912bfc5ce9bb52776b7447a3377908b072c3c69af83db314debc67cc413ec"
+    },
+    {
+      "id": "objects/267543__mshahen__chains",
+      "category": "objects",
+      "file": "objects/267543__mshahen__chains.wav",
+      "label_zh": "铁链拖动碰撞",
+      "tags": [
+        "铁链",
+        "锁链",
+        "地牢",
+        "束缚",
+        "金属"
+      ],
+      "duration_sec": 54.805,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 15784924,
+      "format": "wav",
+      "sha256": "cd352ada0e75826987125e2f52507638349d7a6ece79113a403da94064c6c806"
+    },
+    {
+      "id": "objects/28301__herbertboland__heavyskirtmovement",
+      "category": "objects",
+      "file": "objects/28301__herbertboland__heavyskirtmovement.wav",
+      "label_zh": "厚重长裙/披风摆动声",
+      "tags": [
+        "披风",
+        "长裙",
+        "衣物",
+        "摆动",
+        "贵族",
+        "奇幻"
+      ],
+      "duration_sec": 34.33,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 6055916,
+      "format": "wav",
+      "sha256": "7bf4642be9a659f5b72e23d87302478c123ba202a0179289092f61fcd4bde902"
+    },
+    {
+      "id": "objects/34201__themfish__glass_house1",
+      "category": "objects",
+      "file": "objects/34201__themfish__glass_house1.wav",
+      "label_zh": "玻璃碎裂/碰撞声",
+      "tags": [
+        "玻璃",
+        "碎裂",
+        "脆响"
+      ],
+      "duration_sec": 2.369,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 454898,
+      "format": "wav",
+      "sha256": "e3f219bfc96093819b70a6b2fada3f60c62bb73545c2cb6dcd5a648370aafd00"
+    },
+    {
+      "id": "objects/401672__adamjordaan140087__pouring-water",
+      "category": "objects",
+      "file": "objects/401672__adamjordaan140087__pouring-water.wav",
+      "label_zh": "倒水声",
+      "tags": [
+        "倒水",
+        "流水",
+        "饮品",
+        "日常"
+      ],
+      "duration_sec": 8.5,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 2448736,
+      "format": "wav",
+      "sha256": "19bf41d6b6843aecc61a5b353f4261dbbde30a0028d3559efad809359970d6fd"
+    },
+    {
+      "id": "objects/440773__mgamabile__smashing-glass",
+      "category": "objects",
+      "file": "objects/440773__mgamabile__smashing-glass.wav",
+      "label_zh": "玻璃猛烈砸碎",
+      "tags": [
+        "玻璃",
+        "砸碎",
+        "爆裂",
+        "破坏",
+        "惊吓"
+      ],
+      "duration_sec": 3.5,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 1238896,
+      "format": "wav",
+      "sha256": "0ca80fd5323365bfc6fe8d8611a5a0f09895929cf4684d1fdda9baa252eb3e8f"
+    },
+    {
+      "id": "objects/50912__rutgermuller__car-keys-tinkling",
+      "category": "objects",
+      "file": "objects/50912__rutgermuller__car-keys-tinkling.wav",
+      "label_zh": "钥匙清脆碰撞",
+      "tags": [
+        "钥匙",
+        "金属",
+        "轻响",
+        "拿取"
+      ],
+      "duration_sec": 4.176,
+      "sample_rate": 44100,
+      "channels": 1,
+      "size_bytes": 371084,
+      "format": "wav",
+      "sha256": "8200c11c8496b1806202f655f19b442c4fb2a8320ade43ead91104eb2574bf6f"
+    },
+    {
+      "id": "animals/110011__tuberatanka__cat-meow",
+      "category": "animals",
+      "file": "animals/110011__tuberatanka__cat-meow.wav",
+      "label_zh": "猫咪叫声（清晰）",
+      "tags": [
+        "猫",
+        "猫叫",
+        "动物",
+        "宠物"
+      ],
+      "duration_sec": 1.545,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 272496,
+      "format": "wav",
+      "sha256": "56156f06313e1e5fb834a68313d668f3b7282ae137e9d8770c75b18619517e39"
+    },
+    {
+      "id": "animals/149024__foxen10__horse_whinny",
+      "category": "animals",
+      "file": "animals/149024__foxen10__horse_whinny.wav",
+      "label_zh": "马匹嘶鸣",
+      "tags": [
+        "马",
+        "马嘶",
+        "动物",
+        "奇幻",
+        "古风"
+      ],
+      "duration_sec": 6.894,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 1216172,
+      "format": "wav",
+      "sha256": "84e45d378019af8299e947f411912482d1711dbdfd3e7af50b4e201516b3b13c"
+    },
+    {
+      "id": "animals/175356__max_headroom__horse-galloping",
+      "category": "animals",
+      "file": "animals/175356__max_headroom__horse-galloping.wav",
+      "label_zh": "马蹄疾驰奔跑",
+      "tags": [
+        "马蹄",
+        "骑马",
+        "奔跑",
+        "马车",
+        "奇幻",
+        "追逐"
+      ],
+      "duration_sec": 5.76,
+      "sample_rate": 44100,
+      "channels": 1,
+      "size_bytes": 508056,
+      "format": "wav",
+      "sha256": "2d705852c8ded9820d1b62f4d2ebaeb66c37abb7a8654b74c00cf9e34119199f"
+    },
+    {
+      "id": "animals/333916__lextrack__cat-meowing",
+      "category": "animals",
+      "file": "animals/333916__lextrack__cat-meowing.mp3",
+      "label_zh": "猫咪叫声（轻柔）",
+      "tags": [
+        "猫",
+        "猫叫",
+        "动物",
+        "宠物"
+      ],
+      "duration_sec": 1.39,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 39496,
+      "format": "mp3",
+      "sha256": "adcc795ae4e726a98e58c8fab6e0e388666092ff4332e7f4cd0f69165549a54b"
+    },
+    {
+      "id": "animals/412017__skymary__cat-meow-short",
+      "category": "animals",
+      "file": "animals/412017__skymary__cat-meow-short.wav",
+      "label_zh": "猫咪短促叫声",
+      "tags": [
+        "猫",
+        "猫叫",
+        "短促",
+        "动物"
+      ],
+      "duration_sec": 1.75,
+      "sample_rate": 44100,
+      "channels": 1,
+      "size_bytes": 232876,
+      "format": "wav",
+      "sha256": "e304ee1a1258a664ca87eac4de6fef6a7e564c836e306b76f25cdec2a4a0a5c0"
+    },
+    {
+      "id": "impacts/33637__herbertboland__cinematicboomnorm",
+      "category": "impacts",
+      "file": "impacts/33637__herbertboland__cinematicboomnorm.wav",
+      "label_zh": "电影级低音重击（Boom）",
+      "tags": [
+        "重击",
+        "低音",
+        "反转",
+        "名场面",
+        "震撼",
+        "转场"
+      ],
+      "duration_sec": 7.557,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 1333104,
+      "format": "wav",
+      "sha256": "802af3c5f5d67b95d49be5845431ba0dfe590421957b7bb8155b0ca4bd3fdd60"
+    },
+    {
+      "id": "impacts/380706__coolernow123__lordboner101s-reverse-door-slam-but-thicc",
+      "category": "impacts",
+      "file": "impacts/380706__coolernow123__lordboner101s-reverse-door-slam-but-thicc.wav",
+      "label_zh": "倒放蓄力厚重摔门冲击",
+      "tags": [
+        "倒放",
+        "蓄力",
+        "摔门",
+        "重击",
+        "反转",
+        "转场"
+      ],
+      "duration_sec": 7.8,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 2752392,
+      "format": "wav",
+      "sha256": "a7fff942e48d365a5b19c870aaec406c2a4ee996115ad24d9c916fd5d9c44ef0"
+    },
+    {
+      "id": "magic/192415__urupin__fast-freezing-ice",
+      "category": "magic",
+      "file": "magic/192415__urupin__fast-freezing-ice.flac",
+      "label_zh": "快速冰冻结冰",
+      "tags": [
+        "魔法",
+        "冰冻",
+        "结冰",
+        "冰系",
+        "异能"
+      ],
+      "duration_sec": 3.64,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 505650,
+      "format": "flac",
+      "sha256": "53ab1d970b56344a07bd373a84d0f3d7eff0d71e85882b0f796ad5617a4a2889"
+    },
+    {
+      "id": "magic/452645__kyles__ice-grinding-cracking-freezing-designed",
+      "category": "magic",
+      "file": "magic/452645__kyles__ice-grinding-cracking-freezing-designed.wav",
+      "label_zh": "冰晶挤压裂开/冻结",
+      "tags": [
+        "魔法",
+        "冰裂",
+        "冰冻",
+        "冻结",
+        "异能"
+      ],
+      "duration_sec": 7.007,
+      "sample_rate": 48000,
+      "channels": 1,
+      "size_bytes": 1026810,
+      "format": "wav",
+      "sha256": "415edcd2c47b9c0fca70f20650daf63603f3ac56510167680edf489e14b2e925"
+    },
+    {
+      "id": "horror/207744__soundsexciting__high-pitched-tone-quiet-to-loud",
+      "category": "horror",
+      "file": "horror/207744__soundsexciting__high-pitched-tone-quiet-to-loud.wav",
+      "label_zh": "高频渐强尖鸣（紧张拉升）",
+      "tags": [
+        "高频",
+        "尖鸣",
+        "蓄力",
+        "紧张",
+        "耳鸣",
+        "惊悚"
+      ],
+      "duration_sec": 11.843,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 2089240,
+      "format": "wav",
+      "sha256": "6480b0e5ae8475e122111e23e720ef6f6a96a61c99af0de162e68b03bac99c53"
+    },
+    {
+      "id": "horror/250846__lookimadeathing__hearbeat-sound-with-gurgling",
+      "category": "horror",
+      "file": "horror/250846__lookimadeathing__hearbeat-sound-with-gurgling.wav",
+      "label_zh": "低沉心跳伴涌动声",
+      "tags": [
+        "心跳",
+        "压迫",
+        "惊悚",
+        "诡异",
+        "悬疑"
+      ],
+      "duration_sec": 228.0,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 60329536,
+      "format": "wav",
+      "sha256": "bc94e62ee8f486c098b98b2d85e3a9c595ef5345838d2fb8f571e9133aa11b40"
+    },
+    {
+      "id": "horror/318592__vlatkoblazek__gore-slush-slime-sounds",
+      "category": "horror",
+      "file": "horror/318592__vlatkoblazek__gore-slush-slime-sounds.wav",
+      "label_zh": "血肉/黏液蠕动声",
+      "tags": [
+        "黏液",
+        "血肉",
+        "怪物",
+        "惊悚",
+        "异形"
+      ],
+      "duration_sec": 46.12,
+      "sample_rate": 96000,
+      "channels": 1,
+      "size_bytes": 13282848,
+      "format": "wav",
+      "sha256": "ff874195848ad80ca4c9f4ceda0b33aa7a26f46889816d33e51d73dcec7d148d"
+    },
+    {
+      "id": "horror/369821__jasperl91__hearbeat",
+      "category": "horror",
+      "file": "horror/369821__jasperl91__hearbeat.wav",
+      "label_zh": "心跳声",
+      "tags": [
+        "心跳",
+        "紧张",
+        "悬疑",
+        "惊悚",
+        "压迫"
+      ],
+      "duration_sec": 22.433,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 5937082,
+      "format": "wav",
+      "sha256": "4508a5d13a3106a0d5aefd7e177944c6b8142e681c30d5cf497c00b9e608b526"
+    },
+    {
+      "id": "horror/655416__sundayrecords__wet_sounds_slime_porn_touch_1",
+      "category": "horror",
+      "file": "horror/655416__sundayrecords__wet_sounds_slime_porn_touch_1.wav",
+      "label_zh": "潮湿黏液触碰声",
+      "tags": [
+        "黏液",
+        "潮湿",
+        "怪物",
+        "史莱姆",
+        "触手"
+      ],
+      "duration_sec": 12.713,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 3661460,
+      "format": "wav",
+      "sha256": "3f77131c509fa56a665df8f605f83aa315cc1983b681e6073c2f561a1bf1159a"
+    },
+    {
+      "id": "horror/85497__hardance__ringing-in-ears2",
+      "category": "horror",
+      "file": "horror/85497__hardance__ringing-in-ears2.wav",
+      "label_zh": "耳鸣尖啸声",
+      "tags": [
+        "耳鸣",
+        "震惊",
+        "精神冲击",
+        "眩晕",
+        "惊悚"
+      ],
+      "duration_sec": 13.714,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 3628944,
+      "format": "wav",
+      "sha256": "d8cb9dd2a0533715a80c009052dc25a97ceb98448cf879e4f0cf21adb33f839b"
+    },
+    {
+      "id": "ambience/214663__hykenfreak__deep-space-ship-effect",
+      "category": "ambience",
+      "file": "ambience/214663__hykenfreak__deep-space-ship-effect.mp3",
+      "label_zh": "深沉低频空间嗡鸣",
+      "tags": [
+        "低频",
+        "嗡鸣",
+        "空间",
+        "压迫",
+        "科幻",
+        "异界",
+        "铺底"
+      ],
+      "duration_sec": 10.53,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 422137,
+      "format": "mp3",
+      "sha256": "457a0082b56cbfb29acd935ca11e239b045d3d4074b8f2bf759273d3c35a74e7"
+    },
+    {
+      "id": "ambience/370754__ztitchez__drone-space-wind-scifi",
+      "category": "ambience",
+      "file": "ambience/370754__ztitchez__drone-space-wind-scifi.wav",
+      "label_zh": "异界/科幻空间风声暗涌",
+      "tags": [
+        "暗涌",
+        "空间",
+        "风声",
+        "异界",
+        "科幻",
+        "悬疑",
+        "铺底"
+      ],
+      "duration_sec": 76.24,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 22090700,
+      "format": "wav",
+      "sha256": "6e395c6e2908796c715993b09a3e1714258ce4a71a5c6795afe3ed26905025c6"
+    },
+    {
+      "id": "ambience/394290__epicwizard__bar-crowd-in-belgrade",
+      "category": "ambience",
+      "file": "ambience/394290__epicwizard__bar-crowd-in-belgrade.wav",
+      "label_zh": "酒馆/酒吧人群嘈杂氛围",
+      "tags": [
+        "酒馆",
+        "人群",
+        "嘈杂",
+        "环境",
+        "背景"
+      ],
+      "duration_sec": 60.085,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 11542524,
+      "format": "wav",
+      "sha256": "6b9a94524f862f0a19a99077c31dada9fda5e36b0600ef436fa3e3fe30aa0020"
+    },
+    {
+      "id": "ambience/465699__breviceps__busy-room-ambience-people-talking-in-background-2",
+      "category": "ambience",
+      "file": "ambience/465699__breviceps__busy-room-ambience-people-talking-in-background-2.wav",
+      "label_zh": "室内多人交谈背景音",
+      "tags": [
+        "人群",
+        "交谈",
+        "室内",
+        "教室",
+        "大厅",
+        "环境"
+      ],
+      "duration_sec": 27.509,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 4852588,
+      "format": "wav",
+      "sha256": "defaed5d4b20c6b66213348bebad024978897679f5f6f614b6e6782f18e1f864"
+    },
+    {
+      "id": "magic/563662__eminyildirim__healing-spell",
+      "category": "magic",
+      "file": "magic/563662__eminyildirim__healing-spell.wav",
+      "label_zh": "治愈魔法光效（多段）",
+      "tags": [
+        "魔法",
+        "治愈",
+        "蓝光",
+        "痊愈",
+        "光效"
+      ],
+      "duration_sec": 9.0,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 2382136,
+      "format": "wav",
+      "sha256": "fff13b7824676ff4e09527a52c5da4544418ebfc65b7cab403673e98d77f920d"
+    },
+    {
+      "id": "magic/351408__newagesoup__gleam-glow-sfx-chime",
+      "category": "magic",
+      "file": "magic/351408__newagesoup__gleam-glow-sfx-chime.wav",
+      "label_zh": "微光闪耀/魔法风铃",
+      "tags": [
+        "魔法",
+        "微光",
+        "幽光",
+        "隐身",
+        "风铃"
+      ],
+      "duration_sec": 5.38,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 1550674,
+      "format": "wav",
+      "sha256": "2d633dc00a7d13db32f82c5c8e0668072758c092162bdf43a4a12965ff771dbe"
+    },
+    {
+      "id": "magic/826131__vrymaa__magic-cymbal-swell-2",
+      "category": "magic",
+      "file": "magic/826131__vrymaa__magic-cymbal-swell-2.wav",
+      "label_zh": "魔法渐强光晕铺垫",
+      "tags": [
+        "魔法",
+        "蓄力",
+        "光晕",
+        "渐强",
+        "氛围"
+      ],
+      "duration_sec": 66.82,
+      "sample_rate": 44100,
+      "channels": 1,
+      "size_bytes": 5893402,
+      "format": "wav",
+      "sha256": "074f935c4d7829635e57965a6f151d2c412ae63b9bcf8468c55168125aea620c"
+    },
+    {
+      "id": "magic/160421__bigkahuna360__electrical-shock-zap",
+      "category": "magic",
+      "file": "magic/160421__bigkahuna360__electrical-shock-zap.wav",
+      "label_zh": "电火花/魔力电击滋滋声",
+      "tags": [
+        "电火花",
+        "闪电",
+        "电流",
+        "破魔",
+        "电击"
+      ],
+      "duration_sec": 3.64,
+      "sample_rate": 48000,
+      "channels": 1,
+      "size_bytes": 353946,
+      "format": "wav",
+      "sha256": "cb2bf6aa7f215728a9af33e0557903028e1a1848fe66ada71057fa229e8910a0"
+    },
+    {
+      "id": "objects/516591__jameswrowles__large-bolt-cutter",
+      "category": "objects",
+      "file": "objects/516591__jameswrowles__large-bolt-cutter.wav",
+      "label_zh": "重型大铁钳咔嚓剪断",
+      "tags": [
+        "铁钳",
+        "剪断",
+        "金属",
+        "项圈",
+        "咔嚓"
+      ],
+      "duration_sec": 0.98,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 172520,
+      "format": "wav",
+      "sha256": "028a9a2bbe83eefa601a4338f3d05b3e72c0eede6a16a77e3d4a10e1928544ea"
+    },
+    {
+      "id": "objects/15348__ch0cchi__bubble-pop",
+      "category": "objects",
+      "file": "objects/15348__ch0cchi__bubble-pop.wav",
+      "label_zh": "药水瓶塞啵的一声拔开",
+      "tags": [
+        "瓶塞",
+        "药水",
+        "啵",
+        "开瓶"
+      ],
+      "duration_sec": 0.2,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 38504,
+      "format": "wav",
+      "sha256": "e8a76d1fe0480bf60a7b6bff5a6ba7fa2fe56dde8b717b0ec4ca2a4128bb334a"
+    },
+    {
+      "id": "objects/679395__khenshom__wine-in-a-glass-wine-bottle",
+      "category": "objects",
+      "file": "objects/679395__khenshom__wine-in-a-glass-wine-bottle.wav",
+      "label_zh": "玻璃药瓶晃动/倾倒声",
+      "tags": [
+        "玻璃瓶",
+        "药瓶",
+        "酒瓶",
+        "晃动"
+      ],
+      "duration_sec": 4.5,
+      "sample_rate": 48000,
+      "channels": 1,
+      "size_bytes": 680768,
+      "format": "wav",
+      "sha256": "fa88280b8c5db4122bf6bfb950188f38b6e20b8a4c736ae075d8764976b94b88"
+    },
+    {
+      "id": "objects/369293__georgisound__drinking_water",
+      "category": "objects",
+      "file": "objects/369293__georgisound__drinking_water.wav",
+      "label_zh": "咕咚喝水/灌药水声",
+      "tags": [
+        "喝水",
+        "灌药",
+        "吞咽",
+        "咕咚"
+      ],
+      "duration_sec": 13.21,
+      "sample_rate": 44100,
+      "channels": 1,
+      "size_bytes": 1165388,
+      "format": "wav",
+      "sha256": "c833b208bab11353a822c6f237e35568cdecc3846820ab246830f60f81eb6b9c"
+    },
+    {
+      "id": "objects/264498__foolboymedia__tick-tock",
+      "category": "objects",
+      "file": "objects/264498__foolboymedia__tick-tock.wav",
+      "label_zh": "钟表倒计时滴答声",
+      "tags": [
+        "滴答",
+        "钟表",
+        "倒计时",
+        "时间",
+        "紧张"
+      ],
+      "duration_sec": 1.82,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 320706,
+      "format": "wav",
+      "sha256": "9abed2d2a953cc0c5117926f35f8a47106d29a738761e43cceebbe06e6885d3a"
+    },
+    {
+      "id": "objects/397847__kinoton__leather-sofa-sit-down-stand-up",
+      "category": "objects",
+      "file": "objects/397847__kinoton__leather-sofa-sit-down-stand-up.wav",
+      "label_zh": "皮质座椅/床榻起身坐下声",
+      "tags": [
+        "起身",
+        "坐下",
+        "床榻",
+        "沙发",
+        "室内"
+      ],
+      "duration_sec": 65.66,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 18910018,
+      "format": "wav",
+      "sha256": "38c391e2089425f6336f47adad882ab5c07db0a196953c38c73de85630594c90"
+    },
+    {
+      "id": "objects/186374__samararaine__bonfire-being-lit",
+      "category": "objects",
+      "file": "objects/186374__samararaine__bonfire-being-lit.wav",
+      "label_zh": "火把/篝火点燃呼响与燃烧",
+      "tags": [
+        "火把",
+        "点燃",
+        "火焰",
+        "燃烧",
+        "密道"
+      ],
+      "duration_sec": 7.52,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 1327100,
+      "format": "wav",
+      "sha256": "8a1d1d42cf06b43bbe747995e10ea3f8c108de3e372e4c5bc1a100a6c2d9f27c"
+    },
+    {
+      "id": "objects/padlock_unlock",
+      "category": "objects",
+      "file": "objects/padlock_unlock.wav",
+      "label_zh": "机械铁锁/挂锁拧开咔哒声",
+      "tags": [
+        "铁锁",
+        "开锁",
+        "挂锁",
+        "地牢",
+        "金属"
+      ],
+      "duration_sec": 1.28,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 245838,
+      "format": "wav",
+      "sha256": "3aa9261c0ec12968379a953fa32adcbf9e2be449cc809951685db1192bd0c8aa"
+    },
+    {
+      "id": "impacts/336023__adamgryu__rocks",
+      "category": "impacts",
+      "file": "impacts/336023__adamgryu__rocks.wav",
+      "label_zh": "石壁崩塌/碎石哗啦滚落",
+      "tags": [
+        "碎石",
+        "石头",
+        "坍塌",
+        "崩裂",
+        "岩壁"
+      ],
+      "duration_sec": 6.69,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 1284824,
+      "format": "wav",
+      "sha256": "bdb9fc7f7f1038ac0a9fb9c31baf4709a711df3761e2d21155d99a4594d86f75"
+    },
+    {
+      "id": "animals/535151__sonzaw__baby-dragon-sounds",
+      "category": "animals",
+      "file": "animals/535151__sonzaw__baby-dragon-sounds.mp3",
+      "label_zh": "幼龙低吼/龇牙/叫声合集",
+      "tags": [
+        "幼龙",
+        "小黑龙",
+        "龙叫",
+        "龇牙",
+        "动物"
+      ],
+      "duration_sec": 26.78,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 596877,
+      "format": "mp3",
+      "sha256": "3655a23c52dccd73dd23bbf94f4a12c2bfb4bb129f92f152133f7cbecf02dbb2"
+    },
+    {
+      "id": "comedy/407258__saya13__ding-idea",
+      "category": "comedy",
+      "file": "comedy/407258__saya13__ding-idea.mp3",
+      "label_zh": "灵光一闪清脆叮声（长尾）",
+      "tags": [
+        "灵光一闪",
+        "叮",
+        "提示",
+        "发现",
+        "动漫"
+      ],
+      "duration_sec": 3.37,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 81013,
+      "format": "mp3",
+      "sha256": "0ad1851c8677f6ceda7490fb362aeaf0691a5ed352a14a081e5c590e350cd3f7"
+    },
+    {
+      "id": "comedy/idea_ding",
+      "category": "comedy",
+      "file": "comedy/idea_ding.wav",
+      "label_zh": "灵光一闪短促叮声",
+      "tags": [
+        "灵光一闪",
+        "叮",
+        "提示",
+        "发现",
+        "喜剧"
+      ],
+      "duration_sec": 1.0,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 192590,
+      "format": "wav",
+      "sha256": "f0f7fdafedded2876c3fd4c7c008939413ca6d82c1ea9ed9960db92ac9a094cd"
+    },
+    {
+      "id": "comedy/160907__racche__cue-scratch",
+      "category": "comedy",
+      "file": "comedy/160907__racche__cue-scratch.wav",
+      "label_zh": "搓碟急停/吐槽反差顿挫",
+      "tags": [
+        "搓碟",
+        "吐槽",
+        "反差",
+        "冷汗",
+        "喜剧"
+      ],
+      "duration_sec": 0.74,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 131622,
+      "format": "wav",
+      "sha256": "559b1e38b0768556e3df356675ae5579295f0a49c5eea48ec9ae8fe1a51b8b7d"
+    },
+    {
+      "id": "comedy/223006__zagi2__cartoon-groove",
+      "category": "comedy",
+      "file": "comedy/223006__zagi2__cartoon-groove.wav",
+      "label_zh": "卡通滑稽轻快过门",
+      "tags": [
+        "滑稽",
+        "卡通",
+        "喜剧",
+        "过门"
+      ],
+      "duration_sec": 11.64,
+      "sample_rate": 44100,
+      "channels": 2,
+      "size_bytes": 4105232,
+      "format": "wav",
+      "sha256": "e2f5b72211698663c1cbd3462488e24ffa431dbda368c3af99a9fd2bc6898e18"
+    },
+    {
+      "id": "comedy/575723__iceofdoom__phew-relieved-male",
+      "category": "comedy",
+      "file": "comedy/575723__iceofdoom__phew-relieved-male.wav",
+      "label_zh": "男声长舒一口气（呼）",
+      "tags": [
+        "叹气",
+        "松口气",
+        "人声",
+        "日常"
+      ],
+      "duration_sec": 1.64,
+      "sample_rate": 48000,
+      "channels": 1,
+      "size_bytes": 157346,
+      "format": "wav",
+      "sha256": "824b576abdc3417654311e9dc1f59c31597f1c6edd4b63b10188a5e0912ee783"
+    },
+    {
+      "id": "comedy/alarm_ring",
+      "category": "comedy",
+      "file": "comedy/alarm_ring.wav",
+      "label_zh": "警铃大作急促警报声",
+      "tags": [
+        "警铃",
+        "警报",
+        "危机",
+        "动漫",
+        "吐槽"
+      ],
+      "duration_sec": 5.67,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 1089614,
+      "format": "wav",
+      "sha256": "0f874e4b530fdcfd0cf3ac647ca5d4c56e0d9e485f731186ab77b5540f15ee18"
+    },
+    {
+      "id": "comedy/warning_alert",
+      "category": "comedy",
+      "file": "comedy/warning_alert.wav",
+      "label_zh": "短促警示提示音",
+      "tags": [
+        "警示",
+        "警报",
+        "提示",
+        "吐槽",
+        "紧张"
+      ],
+      "duration_sec": 2.01,
+      "sample_rate": 48000,
+      "channels": 2,
+      "size_bytes": 385102,
+      "format": "wav",
+      "sha256": "917a33ab62831012c9ef577169c42c3ead257c625692244a26c853b028fb6d14"
+    }
+  ]
+}

@@ -10,7 +10,7 @@ import tempfile
 import wave
 
 from pipeline.shot_selector import require
-from pipeline.timeline_director import ffmpeg_exe
+from pipeline.media_utils import ffmpeg_exe
 from pipeline.voice_director import expressive_text
 from pipeline.tts_profiles import voice_cache_options
 

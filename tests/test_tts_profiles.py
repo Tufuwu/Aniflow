@@ -13,7 +13,7 @@ import pytest
 
 import config
 from pipeline import tts_engine as tts
-from pipeline.timeline_director import ffmpeg_exe
+from pipeline.media_utils import ffmpeg_exe
 from pipeline.tts_profiles import voice_cache_options
 from pipeline.voice_pipeline import voice_options
 from test_semantic_alignment import run_mock_stream

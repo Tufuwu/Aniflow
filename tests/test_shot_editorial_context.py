@@ -8,7 +8,7 @@ import pytest
 from pipeline.shot_selector import ShotSelectorAgent,GlobalShotOptimizer,coverage_report
 from pipeline.shot_text_ranges import validate_ranges,mapped_text_units
 from pipeline.story_bible import StoryError,digest
-from pipeline.timeline_director import TimelineDirector,validate_timeline
+from pipeline.shot_timeline import TimelineDirector,validate_timeline
 from test_semantic_alignment import mapped
 from test_shot_text_ranges import span,audio
 from test_shot_editing import chapter

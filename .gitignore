@@ -47,6 +47,14 @@ server.pid
 *.mp3
 *.wav
 *.webm
+*.flac
+*.ogg
+
+# ─── Local SFX audio (keep directory & catalog) ──────
+assets/sfx/**/*
+!assets/sfx/.gitkeep
+!assets/sfx/catalog.json
+!assets/sfx/*/
 
 # ─── Exception: example outputs are committed ────────
 !example_output/**

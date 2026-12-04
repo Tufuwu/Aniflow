@@ -1,36 +1,40 @@
-"""Frame based direction measured from real audio, with explicit manual constraints."""
+"""Frame based shot timeline measured from real audio, with explicit manual constraints.
+
+Motion and transition names are the postproduction engine's vocabulary; the
+timeline is rendered by ``pipeline.postproduction.story_export``.
+"""
 from copy import deepcopy
 import math
-from pathlib import Path
 import re
-import subprocess
 
-from pipeline.story_bible import StoryError
 from pipeline.shot_selector import require
 from pipeline.semantic_grounding import measured_spans
 from pipeline.shot_text_ranges import mapped_text_units
+from pipeline.media_utils import audio_duration, ffmpeg_exe  # noqa: F401  (re-exported)
+from pipeline.postproduction.director import MOTIONS as ENGINE_MOTIONS
+from pipeline.postproduction.timeline import TRANSITIONS as ENGINE_TRANSITIONS
 
 FPS = 30
-MOTIONS = {"auto", "hold", "zoom_in", "zoom_out", "pan_left", "pan_right", "pan_up", "pan_down"}
-TRANSITIONS = {"cut", "fade"}
+MOTIONS = {"auto", *ENGINE_MOTIONS}
+TRANSITIONS = set(ENGINE_TRANSITIONS)
+# Names saved by the removed legacy renderer; mapped on read so old projects still load.
+LEGACY_MOTIONS = {"zoom_in": "push_slow", "zoom_out": "pull_back", "pan_left": "pan_horizontal",
+                  "pan_right": "pan_horizontal", "pan_up": "pan_vertical", "pan_down": "pan_vertical"}
+LEGACY_TRANSITIONS = {"fade": "black"}
+TRANSITION_FRAMES = 8
 
 
-def ffmpeg_exe():
-    import imageio_ffmpeg
-    return imageio_ffmpeg.get_ffmpeg_exe()
-
-
-def audio_duration(path):
-    require(Path(path).is_file(), "TTS 音频不存在")
-    # Count decoded samples, rather than trust a caller's estimate or MP3 bitrate header.
-    result = subprocess.run([ffmpeg_exe(), "-v", "error", "-i", str(path), "-map", "0:a:0",
-                             "-ac", "1", "-ar", "48000", "-f", "s16le", "pipe:1"],
-                            capture_output=True, timeout=180)
-    require(result.returncode == 0 and bool(result.stdout), "无法解码 TTS 音频")
-    return len(result.stdout) / (48000 * 2)
+def normalize_shot(shot):
+    """Return the shot with legacy motion/transition names mapped to engine names."""
+    motion, transition = shot.get("motion"), shot.get("transition")
+    if motion in LEGACY_MOTIONS or transition in LEGACY_TRANSITIONS:
+        shot = {**shot, "motion": LEGACY_MOTIONS.get(motion, motion),
+                "transition": LEGACY_TRANSITIONS.get(transition, transition)}
+    return shot
 
 
 def validate_shot(shot):
+    shot = normalize_shot(shot)
     crop = shot.get("crop")
     require(isinstance(crop, list) and len(crop) == 4 and all(
         type(x) in (int, float) and math.isfinite(x) for x in crop), "裁切需提供归一化 x/y/w/h")
@@ -71,7 +75,7 @@ class TimelineDirector:
             measured = audio[nid]["duration"]
             require(type(measured) in (int, float) and math.isfinite(measured) and measured > 0, "实际音频时长无效")
             frames = math.ceil(measured * FPS - 1e-8)
-            shots = group["selected"]
+            shots = [normalize_shot(s) for s in group["selected"]]
             require(bool(shots), f"旁白 {nid} 没有镜头")
             for shot in shots:
                 validate_shot(shot)
@@ -124,7 +128,7 @@ class TimelineDirector:
                     f"旁白 {nid} 的人工固定镜头时长与实际音频不符，请调整时长")
             require(frames - fixed >= len(automatic), f"旁白 {nid} 的音频不足以安排全部镜头")
             importance = {r["panel_id"]: r["scores"]["importance"] for r in group["decisions"]}
-            weights = [(1.4 if s.get("motion") in {"pan_up", "pan_down"} else 1.) +
+            weights = [(1.4 if s.get("motion") == "pan_vertical" else 1.) +
                        .5 * importance.get(s["panel_id"], 0) for s in automatic]
             remaining, allocations = frames - fixed, {}
             for index, shot in enumerate(automatic):
@@ -139,12 +143,12 @@ class TimelineDirector:
                 panel = by_id[shot["panel_id"]]
                 motion = shot["motion"]
                 if motion == "auto":
-                    motion = "pan_down" if panel["height"] / panel["width"] > 2 else (
-                        "zoom_in" if index % 2 == 0 else "zoom_out")
+                    motion = "pan_vertical" if panel["height"] / panel["width"] > 2 else (
+                        "push_slow" if index % 2 == 0 else "pull_back")
                 entries.append({**deepcopy(shot), "motion": motion, "narration_id": nid,
                                 "event_id": group["event_id"], "start_frame": local,
                                 "end_frame": local + count, "frames": count,
-                                "transition_frames": min(6, count // 4) if shot["transition"] == "fade" else 0})
+                                "transition_frames": 0 if shot["transition"] == "cut" else min(TRANSITION_FRAMES, count // 4)})
                 local += count
             narration.append({"narration_id": nid, "start_frame": cursor, "end_frame": cursor + frames,
                               "audio_duration": measured, "audio_path": audio[nid]["path"],

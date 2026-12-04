@@ -21,7 +21,7 @@ from pipeline.text_extractor import extract_text_all_panels
 from pipeline.text_remover import remove_text_boxes
 from pipeline.narrator import Narrator
 from pipeline.tts_engine import generate_all_audio
-from pipeline.compositor import compose_video, get_video_info
+from pipeline.postproduction.panel_export import compose_video, get_video_info
 from pipeline.script_rewriter import ScriptRewriter
 from pipeline.capcut_director import CapCutDirector
 from pipeline.cast_system import Cast, export_project_cast, list_casts
@@ -2683,7 +2683,7 @@ class Orchestrator:
                 custom_bg = os.path.join(config.BACKGROUNDS_DIR, custom_bg)
             
             # Generate individual clips instead of concatenating
-            from pipeline.compositor import generate_individual_clips
+            from pipeline.postproduction.panel_export import generate_individual_clips
             clip_metadata = generate_individual_clips(
                 panels_to_use, state,
                 resolution=s.get('video_resolution', '1080p'),
@@ -2886,7 +2886,7 @@ class Orchestrator:
 
         self._emit_progress('scene_clips', 0, 1, "Starting per-scene clip export...")
         try:
-            from pipeline.compositor import export_scene_clips
+            from pipeline.postproduction.panel_export import export_scene_clips
             s = state.settings
             results = export_scene_clips(
                 panels=state.panels,
@@ -3120,7 +3120,7 @@ class Orchestrator:
         # Step 7: Compose video — per-panel clips + final combined video
         self._emit_progress('auto_pipeline', 6, 7, "Step 7/7: Composing video...")
         try:
-            from pipeline.compositor import compose_video
+            from pipeline.postproduction.panel_export import compose_video
             s = state.settings
 
             # Use panels_with_text as the visual/audio source
@@ -3148,7 +3148,7 @@ class Orchestrator:
             state.error = None
             state.save()
 
-            from pipeline.compositor import get_video_info
+            from pipeline.postproduction.panel_export import get_video_info
             info = get_video_info(output_path)
             print(f"[AutoPipeline] Video complete: {output_path}")
             print(f"[AutoPipeline] Duration: {info.get('duration', 0):.1f}s, Size: {info.get('size_mb', 0):.1f}MB")

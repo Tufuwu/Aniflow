@@ -236,6 +236,9 @@ def test_real_export_uses_approved_derivative_without_changing_original_evidence
     root=pipeline.store.root/'exports'/state['export']['export_id']
     manifest=json.loads((root/'manifest.json').read_text('utf-8'))
     assert set(manifest['display_assets'])==selected_panels(state)
-    with Image.open(root/'work/base_0000.png') as frame:
-        assert frame.getpixel((540,875))==(201,72,84)
+    project=json.loads((root/'work/project.json').read_text('utf-8'))
+    first=manifest['timeline']['shots'][0]['panel_id']
+    assert Path(project['assets']['shot-0']['path'])==Path(manifest['display_assets'][first]['path']).resolve()
+    with Image.open(project['assets']['shot-0']['path']) as frame:
+        assert frame.convert('RGB').getpixel((frame.width//2,frame.height//2))==(201,72,84)
     assert state['export']['report']['complete']

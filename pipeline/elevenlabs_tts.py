@@ -170,7 +170,7 @@ class ElevenLabsTTS:
 
     def _get_audio_duration(self, audio_path: str) -> float:
         """Get audio duration in seconds."""
-        from pipeline.timeline_director import audio_duration
+        from pipeline.media_utils import audio_duration
         return audio_duration(audio_path)
 
     def test_api_key(self) -> tuple[bool, str]:

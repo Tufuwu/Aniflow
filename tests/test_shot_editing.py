@@ -275,6 +275,36 @@ def wait_job(client, base, response):
     pytest.fail('editing job timed out')
 
 
+def test_precision_controls_survive_review_timeline_export_and_can_be_cleared(chapter):
+    from pipeline.postproduction.story_export import build_project
+    state=selected(chapter);pipeline=chapter[2];group=state['groups'][0]
+    shots=copy.deepcopy(group['selected'])
+    shots[0].update(fx=[{'type':'rain','anchor':{'time':.1},'strength':.4,
+                         'params':{'density':2,'color':'#345678'}}],
+                    motion_control={'start':.1,'duration':.2,'amount':.5},
+                    transition_duration=.4,transition_center=[.3,.7])
+    state=pipeline.review(group['narration_id'],'update',state['revision'],{'selected':shots})
+    assert state['groups'][0]['selected'][0]['fx']==shots[0]['fx']
+    state=pipeline.direct(state['revision'])
+    compiled=state['timeline']['shots'][0]
+    assert compiled['fx'][0]['start']==.1 and compiled['motion_control']['start']==.1
+    project=build_project(state['timeline'],{i:('p.png',s['crop']) for i,s in enumerate(state['timeline']['shots'])})
+    assert project['tracks'][0]['clips'][0]['fx']==compiled['fx']
+    shots=copy.deepcopy(state['groups'][0]['selected'])
+    shots[0].update(motion_control=None,transition_duration=None,transition_center=None,fx=[])
+    state=pipeline.review(group['narration_id'],'update',state['revision'],{'selected':shots})
+    saved=state['groups'][0]['selected'][0]
+    assert saved['fx']==[] and all(k not in saved for k in ('motion_control','transition_duration','transition_center'))
+
+
+def test_effect_capabilities_are_the_renderers_parameter_schema():
+    app=Flask(__name__);app.register_blueprint(create_shot_blueprint())
+    data=app.test_client().get('/api/editing/effect-capabilities').get_json()
+    assert data['parameters']['rain']['density']['max']==3
+    assert 'density' not in data['parameters']['bloom']
+    assert 'smooth' in data['easings']
+
+
 def test_api_single_chapter_history_conflict_and_media_access(chapter, monkeypatch):
     store, source, _ = chapter
     monkeypatch.setattr(config,'STORY_DIR',str(store.root.parent.parent))

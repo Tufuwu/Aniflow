@@ -15,6 +15,7 @@
   const disabled = () => busy || Boolean(historyRevision);
   const percent = value => `${Math.round((value || 0) * 100)}%`;
   const matchLabels = {direct:'直接展示',transition:'过渡延续',commentary:'吐槽反应',callback:'画面回扣'};
+  const cueList = () => state.timeline?.effect_cues?.length ? `<details><summary>运镜与特效触发点</summary>${state.timeline.effect_cues.map(c=>`<p>${(c.frame/30).toFixed(3)} 秒 · ${esc(c.narration_id)} / ${esc(c.panel_id)} · ${esc(c.type==='motion'?'运镜':fxLabels[c.type] || c.type)} · ${esc({measured_text:'实测文字起点',narration_seconds:'口播秒数',shot_seconds:'镜头秒数'}[c.source])}</p>`).join('')}</details>` : '';
   const textRanges = item => item.text_ranges ? `<details><summary>对应原文（${item.text_ranges.length} 段）</summary>${item.context_only ? `<p>借用相邻镜头：${(item.context_origins || []).map(o=>`${o.direction==='previous'?'上一段':'下一段'} ${esc(o.event_id)}`).join('、')}</p>` : ''}${item.text_ranges.map(r=>`<p><small>[${r.start_char}, ${r.end_char}) · ${matchLabels[r.match_type || 'direct'] || esc(r.match_type)}</small><br>${esc(r.text)}${r.reason?`<br><small>理由：${esc(r.reason)}</small>`:''}</p>`).join('') || '<p>尚未关联原文，请调整文字范围。</p>'}</details>` : '';
   const semanticNotice = () => {
     if (state.sync?.shot_text_alignment?.status === 'aligned') return '<div class="status">图片已按对应原文和实测配音边界排轴，请观看确认内容和节奏。</div>';
@@ -73,10 +74,12 @@
         content.innerHTML = `<div class="toolbar"><button data-action="direct" ${disabled() || !VoiceReview.ready(state) ? 'disabled' : ''}>采用已审核配音重新排轴</button><span class="muted">先在配音导演中审核表演计划与试听版本。当前使用选定配音，额外停顿计入实际时长。</span></div>`;
         if (!state.timeline) {content.innerHTML += '<div class="empty">审核配音后安排镜头和字幕。</div>';return;}
         content.innerHTML += `<p>${state.timeline.duration.toFixed(2)} 秒 · ${state.timeline.total_frames} 帧 · 1080×1920 · H.264</p><p class="muted">${esc(state.timeline.subtitle_note)}</p>` + state.timeline.narration.map(n => `<section class="timeline-group"><b>${esc(n.narration_id)}</b><p>${esc(n.text)}</p><audio controls preload="none" src="${api()}/audio/${enc(n.narration_id)}?revision=${enc(state.revision)}"></audio><div class="track">${state.timeline.shots.filter(s=>s.narration_id===n.narration_id).map(s=>`<button data-crop="${esc(s.panel_id)}" data-nid="${esc(n.narration_id)}" style="flex:${s.frames}" ${disabled()?'disabled':''}>${esc(s.panel_id)}<br>${(s.frames/30).toFixed(2)}s · ${motionLabels[s.motion]}</button>`).join('')}</div></section>`).join('');
+        content.innerHTML += cueList();
         return;
       }
       content.innerHTML = `<div class="toolbar"><label>TTS 引擎 <select id="engine"><option value="edge">Edge</option><option value="kokoro">Kokoro</option><option value="elevenlabs">ElevenLabs</option></select></label><label>声音 <input id="voice" value="${esc(state.tts_options?.voice || 'zh-CN-YunxiNeural')}"></label><button data-action="direct" ${disabled() ? 'disabled' : ''}>生成语音并安排时间轴</button><span class="muted">以实际音频为准，30fps</span></div>
-      ${state.timeline ? `<p>${state.timeline.duration.toFixed(2)} 秒 · ${state.timeline.total_frames} 帧 · 1080×1920 · H.264</p><p class="muted">${esc(state.timeline.subtitle_note)}。转场不占用额外时间。</p>${state.timeline.narration.map(n => `<section class="timeline-group"><b>${esc(n.narration_id)}</b> <span class="muted">${(n.start_frame/30).toFixed(2)}–${(n.end_frame/30).toFixed(2)} 秒 · 实测语音 ${n.audio_duration.toFixed(3)} 秒</span><p>${esc(n.text)}</p><audio controls preload="none" src="${api()}/audio/${enc(n.narration_id)}?revision=${enc(state.revision)}"></audio><div class="track">${state.timeline.shots.filter(s => s.narration_id === n.narration_id).map(s => `<button data-crop="${esc(s.panel_id)}" data-nid="${esc(n.narration_id)}" style="flex:${s.frames}" ${disabled() ? 'disabled' : ''}>${esc(s.panel_id)}<br>${(s.frames/30).toFixed(2)}s<br>${motionLabels[s.motion]} · ${s.transition === 'cut' ? '直切' : '淡入'}</button>`).join('')}</div></section>`).join('')}<details><summary>字幕时间安排</summary>${state.timeline.subtitles.map(s => `<p>${(s.start_frame/30).toFixed(2)}–${(s.end_frame/30).toFixed(2)}s ${esc(s.text)}</p>`).join('')}</details>` : '<div class="empty">先生成实际语音，再安排镜头。镜头时长可自动分配，也可在镜头编辑中指定。</div>'}`;
+      ${state.timeline ? `<p>${state.timeline.duration.toFixed(2)} 秒 · ${state.timeline.total_frames} 帧 · 1080×1920 · H.264</p><p class="muted">${esc(state.timeline.subtitle_note)}。转场不占用额外时间。</p>${state.timeline.narration.map(n => `<section class="timeline-group"><b>${esc(n.narration_id)}</b> <span class="muted">${(n.start_frame/30).toFixed(2)}–${(n.end_frame/30).toFixed(2)} 秒 · 实测语音 ${n.audio_duration.toFixed(3)} 秒</span><p>${esc(n.text)}</p><audio controls preload="none" src="${api()}/audio/${enc(n.narration_id)}?revision=${enc(state.revision)}"></audio><div class="track">${state.timeline.shots.filter(s => s.narration_id === n.narration_id).map(s => `<button data-crop="${esc(s.panel_id)}" data-nid="${esc(n.narration_id)}" style="flex:${s.frames}" ${disabled() ? 'disabled' : ''}>${esc(s.panel_id)}<br>${(s.frames/30).toFixed(2)}s<br>${motionLabels[s.motion]} · ${transitionLabels[s.transition] || s.transition}</button>`).join('')}</div></section>`).join('')}<details><summary>字幕时间安排</summary>${state.timeline.subtitles.map(s => `<p>${(s.start_frame/30).toFixed(2)}–${(s.end_frame/30).toFixed(2)}s ${esc(s.text)}</p>`).join('')}</details>` : '<div class="empty">先生成实际语音，再安排镜头。镜头时长可自动分配，也可在镜头编辑中指定。</div>'}`;
+      content.innerHTML += cueList();
       $('#engine').value = state.tts_options?.engine || 'edge'; return;
     }
     const exp = state.export, exportUrl = exp ? `${api()}/exports/${exp.export_id}` : '';
@@ -131,15 +134,31 @@
     if(button.dataset.move) {const i=Number(button.dataset.move);[selected[i-1],selected[i]]=[selected[i],selected[i-1]];return update(nid,selected);}
   };
   $('#editor').onchange = event => {if(event.target.id === 'history'){historyRevision=event.target.value || null;load();}};
-  function openCrop(nid,pid) {
+  async function openCrop(nid,pid) {
+    const token=generation;
+    let capabilities;
+    try {capabilities=await json('/api/editing/effect-capabilities');}
+    catch(error){message(error.message,true);return;}
+    if(token!==generation)return;
     const shot=structuredClone(groupById(nid).selected.find(s=>s.panel_id===pid));
     activeCrop={nid,pid,shot,image:new Image(),generation};
     $('#crop-error').textContent='';
-    $('#crop-controls').innerHTML=`<p>来源 ${esc(pid)}</p><div class="row">${['X','Y','宽','高'].map((label,i)=>`<label>${label}（0–1）<input id="crop-${i}" type="number" min="0" max="1" step="0.001" value="${shot.crop[i]}"></label>`).join('')}</div><label>运动<select id="crop-motion">${Object.entries(motionLabels).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label><label>转场<select id="crop-transition">${Object.entries(transitionLabels).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label><label>调色<select id="crop-grade">${Object.entries(gradeLabels).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label><label>特效强度<input id="crop-fx-strength" type="range" min="0" max="1" step="0.05" value="${shot.fx_strength ?? 1}"></label><fieldset class="crop-fx-grid"><legend>特效（可叠加）</legend>${Object.entries(fxLabels).map(([id,label])=>`<label><input type="checkbox" name="crop-fx" value="${id}">${label}</label>`).join('')}</fieldset><label>指定秒数（留空自动）<input id="crop-duration" type="number" min="0.034" max="1200" step="0.033333" value="${shot.duration_frames ? shot.duration_frames/30 : ''}"></label><p class="muted">修改后的选择与裁切需重新审核。指定时长与实际音频冲突时，系统会要求调整。</p>`;
+    $('#crop-controls').innerHTML=`<p>来源 ${esc(pid)}</p>
+      <div class="row">${['X','Y','宽','高'].map((label,i)=>`<label>${label}（0–1）<input id="crop-${i}" type="number" min="0" max="1" step="0.001" value="${shot.crop[i]}"></label>`).join('')}</div>
+      <label>运动<select id="crop-motion">${Object.entries(motionLabels).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
+      <label>转场<select id="crop-transition">${Object.entries(transitionLabels).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
+      <label>调色<select id="crop-grade">${Object.entries(gradeLabels).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
+      <label>整体特效强度<input id="crop-fx-strength" type="range" min="0" max="1" step="0.05" value="${shot.fx_strength ?? 1}"></label>
+      <div id="shot-precision-controls"></div>
+      <label>指定镜头秒数（留空自动）<input id="crop-duration" type="number" min="0.034" max="1200" step="0.033333" value="${shot.duration_frames ? shot.duration_frames/30 : ''}"></label>
+      <p class="muted">修改后需重新审核并生成时间轴。指定时长与实际音频冲突时，系统会要求调整。</p>`;
+    activeCrop.controls=window.ShotControls.mount($('#shot-precision-controls'),shot,{
+      labels:fxLabels,schemas:capabilities.parameters,easings:capabilities.easings,
+      text:groupById(nid).text,audioUrl:state.audio?.[nid] ? `${api()}/audio/${enc(nid)}?revision=${enc(state.revision)}` : null
+    });
     if (groupById(nid).text_mapping) $('#crop-controls').insertAdjacentHTML('beforeend', `<label>对应文字范围（每行 起点:终点 | 承接方式 | 理由）<textarea id="crop-text-ranges" rows="5">${esc((shot.text_ranges || []).map(r=>`${r.start_char}:${r.end_char} | ${matchLabels[r.match_type || 'direct']} | ${r.reason || '原文直接对应'}`).join('\n'))}</textarea></label><p class="muted">承接方式：直接展示、过渡延续、吐槽反应、画面回扣。从0计数，末端不包含；表情算一个字符。文字由当前原文读取。</p>`);
     const legacyMotion={zoom_in:'push_slow',zoom_out:'pull_back'};$('#crop-motion').value=legacyMotion[shot.motion]||shot.motion;$('#crop-transition').value=shot.transition==='fade'?'black':shot.transition;
     $('#crop-grade').value=shot.grade || 'none';
-    const effects=Array.isArray(shot.fx) ? shot.fx : [shot.fx];document.querySelectorAll('[name="crop-fx"]').forEach(input=>{input.checked=effects.includes(input.value);});
     activeCrop.image.onload=()=>{if(!activeCrop || activeCrop.pid!==pid) return;const canvas=$('#crop-canvas');const scale=Math.min(1,600/activeCrop.image.width,640/activeCrop.image.height);canvas.width=Math.round(activeCrop.image.width*scale);canvas.height=Math.round(activeCrop.image.height*scale);paintCrop();};
     activeCrop.image.src=image(pid);$('#crop-dialog').showModal();
   }
@@ -170,9 +189,8 @@
       edit.shot.text_ranges=ranges;
     }
     edit.shot.grade=$('#crop-grade').value;edit.shot.fx_strength=Number($('#crop-fx-strength').value);
-    const checkedFx=Array.from(document.querySelectorAll('[name="crop-fx"]:checked'),input=>input.value),previousFx=Array.isArray(edit.shot.fx)?edit.shot.fx:[edit.shot.fx];
-    edit.shot.fx=[...previousFx.filter(fx=>checkedFx.includes(fx)),...checkedFx.filter(fx=>!previousFx.includes(fx))];
-    if(edit.shot.fx.length>16){$('#crop-error').textContent='每个镜头最多叠加16种特效。';return;}
+    try {Object.assign(edit.shot,edit.controls.read());}
+    catch(error){$('#crop-error').textContent=error.message;return;}
     edit.shot.motion=$('#crop-motion').value;edit.shot.transition=$('#crop-transition').value;const value=$('#crop-duration').value;edit.shot.duration_frames=value ? Math.round(Number(value)*30) : null;
     const selected=structuredClone(groupById(edit.nid).selected).map(s=>s.panel_id===edit.pid?edit.shot:s);$('#crop-dialog').close();await update(edit.nid,selected);
   };

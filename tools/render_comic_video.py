@@ -39,6 +39,7 @@ from pipeline.postproduction.render import apply_fx, apply_grade, transition_fra
 from pipeline.postproduction.director import MOTIONS, camera_preset, clip_camera, clip_subjects
 from pipeline.postproduction.matte import prepare_matte, project_matte
 from pipeline.postproduction.effects import GUARDED_FX
+from pipeline.postproduction.controls import fx_names, motion_clock
 from pipeline.postproduction.timeline import CAMERA, sample_curve, save_project, validate
 
 
@@ -175,6 +176,7 @@ def load_shots(shots_path, images_dir):
             "fit": str(row.get("fit") or "contain").strip(),
             "camera": str(row.get("camera") or "push_slow").strip(),
             "camera_keyframes": row.get("camera_keyframes") or None,
+            "motion_control": parse_json_field(row.get('motion_control')),
             "spotlight": row.get("spotlight") or None,
             "shake": float(row.get("shake") or 0.0),
             "trans_type": trans_t,
@@ -747,6 +749,7 @@ def build_timeline_from_shots(shots, blocks, total_s, args, work_dir):
                 "subject": sh.get("subject"),
                 "faces": sh.get("faces"),
                 "fx_strength": sh.get('fx_strength', 1.),
+                "motion_control": sh.get('motion_control'),
             })
 
     total_audio_frames = int(math.ceil(total_s * fps))
@@ -792,6 +795,8 @@ def build_timeline_from_shots(shots, blocks, total_s, args, work_dir):
                 clip_entry.pop('shake')
             if rc['camera'] in ('scroll_reveal', 'focus_pull', 'two_shot', 'tilt_reveal'):
                 clip_entry['fit'] = 'cover'
+        if rc.get('motion_control'):
+            clip_entry['motion_control'] = rc['motion_control']
         for field in ('subject', 'faces'):
             if rc.get(field):
                 clip_entry[field] = json.loads(rc[field]) if isinstance(rc[field], str) else rc[field]
@@ -892,6 +897,7 @@ class FastCvClipRenderer:
             and clip.get("shake", 0.0) == 0.0
             and clip.get("fx", "none") == "none"
             and not clip.get("spotlight")
+            and not clip.get('motion_control')
         )
 
     def _load(self):
@@ -911,8 +917,7 @@ class FastCvClipRenderer:
         subjects = clip_subjects(self.clip, crop)
         faces, subject = subjects
         self.fx_subject = max(faces, key=lambda b: b[2] * b[3]) if faces else subject
-        effects = self.clip.get('fx', [])
-        effects = [effects] if isinstance(effects, str) else effects
+        effects = fx_names(self.clip.get('fx', []))
         if (self.fx_subject is not None and GUARDED_FX.intersection(effects) or
                 {'aura_glow', 'flame_outline', 'depth_of_field'}.intersection(effects)):
             self.matte = prepare_matte(crop, self.fx_subject, face=bool(faces))
@@ -965,7 +970,8 @@ class FastCvClipRenderer:
         pose = self.poses[min(local, len(self.poses) - 1)]
         fit = self.clip.get("fit", "contain")
         frame_src = self._apply_spotlight(self.src, local)
-        mat, _ = camera_matrix(frame_src.shape[1::-1], (self.tw, self.th), pose, fit, local, self.shake, fps=self.fps)
+        mat, _ = camera_matrix(frame_src.shape[1::-1], (self.tw, self.th), pose, fit,
+                               motion_clock(self.clip, local, self.fps), self.shake, fps=self.fps)
         rendered = transform(frame_src, (self.tw, self.th), mat, fit, background=self.bg)
         rendered = apply_grade(rendered, self.clip.get("grade", "none"))
         rendered = apply_fx(

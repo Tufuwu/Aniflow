@@ -19,6 +19,7 @@ from .timeline import CAMERA, asset_paths, require, sample_curve, validate
 from .director import clip_camera, clip_subjects
 from .effects import comic_fx, GUARDED_FX
 from .transitions import comic_transition
+from .controls import effect_window, fx_names, motion_clock
 from .matte import prepare_matte, project_matte
 
 
@@ -133,19 +134,28 @@ def _get_motes(seed=7, count=36):
 
 
 def apply_fx(frame, fx, local, duration, fps=30, matrix=None, src_size=None, fx_origin=None, subject=None,
-             subject_matte=None, strength=1.):
+             subject_matte=None, strength=1., params=None):
     if strength <= 0:
         return frame
     if strength < 1:
-        effected = apply_fx(frame, fx, local, duration, fps, matrix, src_size, fx_origin, subject, subject_matte)
+        effected = apply_fx(frame, fx, local, duration, fps, matrix, src_size, fx_origin, subject, subject_matte,
+                            params=params)
         return cv2.addWeighted(frame, 1 - strength, effected, strength, 0)
+    if isinstance(fx, dict):
+        window = effect_window(fx, local, duration, fps)
+        if window is None:
+            return frame
+        elapsed, count, weight = window
+        settings = fx.get('params', {})
+        return apply_fx(frame, fx['type'], elapsed * settings.get('speed', 1), count, fps, matrix, src_size,
+                        fx.get('origin', fx_origin), subject, subject_matte, weight, settings)
     if isinstance(fx, list):
         for effect in fx:
             frame = apply_fx(frame, effect, local, duration, fps, matrix, src_size, fx_origin, subject, subject_matte)
         return frame
     if not fx or fx == 'none':
         return frame
-    extra = comic_fx(frame, fx, local, duration, fps, matrix, src_size, fx_origin, subject, subject_matte)
+    extra = comic_fx(frame, fx, local, duration, fps, matrix, src_size, fx_origin, subject, subject_matte, params)
     if extra is not None:
         return extra
     h, w = frame.shape[:2]
@@ -352,15 +362,14 @@ class ClipReader:
             subjects = clip_subjects(self.clip, frame)
             faces, subject = subjects
             self.fx_subject = max(faces, key=lambda b: b[2] * b[3]) if faces else subject
-            effects = self.clip.get('fx', [])
-            effects = [effects] if isinstance(effects, str) else effects
+            effects = fx_names(self.clip.get('fx', []))
             if (self.fx_subject is not None and GUARDED_FX.intersection(effects) or
                     {'aura_glow', 'flame_outline', 'depth_of_field'}.intersection(effects)):
                 self.matte = prepare_matte(frame, self.fx_subject, face=bool(faces))
             points, self.shake = clip_camera(self.clip, frame, target, self.fps, subjects)
             self.camera = sample_curve(points, self.clip['duration'], CAMERA)
             self.camera_ready = True
-        matrix, clamped = camera_matrix(frame.shape[1::-1], target, next(self.camera), fit, local,
+        matrix, clamped = camera_matrix(frame.shape[1::-1], target, next(self.camera), fit, motion_clock(self.clip, local, self.fps),
                                         self.shake, fps=self.fps)
         if clamped:
             self.report['camera_clamped_frames'] += 1

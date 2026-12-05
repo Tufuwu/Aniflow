@@ -79,7 +79,12 @@ def rgb_shift(frame, amount):
     return result
 
 
-def _line_effect(frame, fx, sec, cx, cy, guard):
+def _bgr(params, default):
+    value = params.get('color')
+    return tuple(int(value[i:i + 2], 16) for i in (5, 3, 1)) if value else default
+
+
+def _line_effect(frame, fx, sec, cx, cy, guard, params):
     h, w = frame.shape[:2]
     # Render tapered strokes at double resolution on previews, capped for production.
     scale = min(2., 1600 / max(w, h))
@@ -87,19 +92,25 @@ def _line_effect(frame, fx, sec, cx, cy, guard):
     layer = np.zeros((dh, dw), np.uint8)
     rng = np.random.default_rng(31)
     diagonal = math.hypot(w, h)
-    for i in range(44 if fx == 'speed_lines' else 68):
+    count = round((44 if fx == 'speed_lines' else 68) * params.get('density', 1))
+    angle = math.radians(params.get('angle', 0))
+    for i in range(count):
         phase, width, length, offset = rng.random(4)
         if fx == 'speed_lines':
             x = ((phase + sec * (.55 + offset * .3)) % 1.4 - .2) * w
             y = offset * h + .045 * h * math.sin(sec * .9 + phase * 6)
             tip = np.float32([x, y])
             tail = tip + [w * (.12 + length * .35), -h * .055]
+            if angle:
+                rotation = np.float32([[math.cos(angle), -math.sin(angle)], [math.sin(angle), math.cos(angle)]])
+                center = np.float32([w / 2, h / 2])
+                tip, tail = [(p - center) @ rotation.T + center for p in (tip, tail)]
         else:
-            angle = i * math.tau / 68 + (phase - .5) * .035
+            ray_angle = i * math.tau / max(1, count) + (phase - .5) * .035
             pulse = .025 * math.sin(sec * 15 + phase * 6)
-            inner = min(w, h) * (.25 + length * .2 + pulse)
-            tip = np.float32([cx + inner * math.cos(angle), cy + inner * math.sin(angle)])
-            tail = np.float32([cx + diagonal * math.cos(angle), cy + diagonal * math.sin(angle)])
+            inner = min(w, h) * (.25 + length * .2 + pulse) * params.get('radius', 1)
+            tip = np.float32([cx + inner * math.cos(ray_angle), cy + inner * math.sin(ray_angle)])
+            tail = np.float32([cx + diagonal * math.cos(ray_angle), cy + diagonal * math.sin(ray_angle)])
         normal = np.float32([-(tail - tip)[1], (tail - tip)[0]])
         normal /= max(1, np.linalg.norm(normal))
         thick = max(.35, min(w, h) * (.0008 + width * .0017))
@@ -112,16 +123,16 @@ def _line_effect(frame, fx, sec, cx, cy, guard):
     layer *= center_clear * (1 - guard * .85)
     # Dark marks become translucent highlights over dark artwork.
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY).astype(np.float32)
-    color = np.repeat(np.where(gray[:, :, None] < 90, 215., 18.), 3, axis=2)
+    color = _bgr(params, np.repeat(np.where(gray[:, :, None] < 90, 215., 18.), 3, axis=2))
     return over(frame, color, layer)
 
 
-@lru_cache(maxsize=10)
-def _particles(kind):
-    return np.random.default_rng(91 + sum(map(ord, kind))).random((180 if kind == 'rain' else 80, 8))
+@lru_cache(maxsize=32)
+def _particles(kind, count):
+    return np.random.default_rng(91 + sum(map(ord, kind))).random((count, 8))
 
 
-def _weather(frame, kind, sec, guard):
+def _weather(frame, kind, sec, guard, params):
     full_h, full_w = frame.shape[:2]
     ratio = min(1., 960 / max(full_w, full_h))
     w, h = max(2, round(full_w * ratio)), max(2, round(full_h * ratio))
@@ -133,24 +144,28 @@ def _weather(frame, kind, sec, guard):
     for depth in range(3):
         layer = np.zeros((h, w, 3), np.uint8)
         alpha = np.zeros((h, w), np.uint8)
-        for i, (x0, y0, speed, phase, size, tilt, lum, extra) in enumerate(_particles(kind)):
+        count = round((180 if kind == 'rain' else 80) * params.get('density', 1))
+        travel_angle = math.radians(params.get('angle', 0))
+        for i, (x0, y0, speed, phase, size, tilt, lum, extra) in enumerate(_particles(kind, count)):
             if i % 3 != depth:
                 continue
             z = (.45, .8, 1.35)[depth]
             velocity = (.65 if kind == 'rain' else .075) * (.6 + speed) * z
             wind = .04 * sec + .025 * math.sin(sec * .7 + phase * 6)
-            x = ((x0 + wind * z) % 1.2 - .1) * w
-            y = ((y0 + (-1 if kind == 'embers' else 1) * sec * velocity) % 1.25 - .125) * h
-            radius = max(.45, unit * (.8 + size * 1.7) * z)
+            travel = (-1 if kind == 'embers' else 1) * sec * velocity
+            x = ((x0 + wind * z + travel * math.sin(travel_angle)) % 1.2 - .1) * w
+            y = ((y0 + travel * math.cos(travel_angle)) % 1.25 - .125) * h
+            radius = max(.45, unit * (.8 + size * 1.7) * z * params.get('size', 1))
             opacity = (.17 + depth * .13) * (.65 + lum * .35)
             if kind == 'embers':
                 opacity *= .45 + .55 * math.sin(sec * 2 + phase * math.tau) ** 2
             point = round(x), round(y)
             if kind == 'rain':
-                length = (9 + size * 16) * unit * z
-                color = (200, 190, 180)
-                cv2.line(layer, point, (round(x - length * .23), round(y + length)), color, max(1, round(unit * .65)), cv2.LINE_AA)
-                cv2.line(alpha, point, (round(x - length * .23), round(y + length)), round(opacity * 255), max(1, round(unit * .65)), cv2.LINE_AA)
+                length = (9 + size * 16) * unit * z * params.get('size', 1)
+                color = _bgr(params, (200, 190, 180))
+                end = round(x + length * (math.sin(travel_angle) - .23 * math.cos(travel_angle))), round(y + length * (math.cos(travel_angle) + .23 * math.sin(travel_angle)))
+                cv2.line(layer, point, end, color, max(1, round(unit * .65)), cv2.LINE_AA)
+                cv2.line(alpha, point, end, round(opacity * 255), max(1, round(unit * .65)), cv2.LINE_AA)
             elif kind in ('sakura', 'falling_leaves'):
                 # Curved, pointed silhouettes tumble about both axes; no solid ellipses.
                 angle = phase * math.tau + sec * (.7 + tilt)
@@ -162,10 +177,11 @@ def _weather(frame, kind, sec, guard):
                 rotation = np.float32([[math.cos(angle), -math.sin(angle)], [math.sin(angle), math.cos(angle)]])
                 points = np.int32(np.rint(points @ rotation.T * radius * 1.8 + [x, y]))
                 color = (195 + round(lum * 35), 165 + round(lum * 35), 240) if kind == 'sakura' else (35, 100 + round(lum * 45), 165 + round(extra * 45))
+                color = _bgr(params, color)
                 cv2.fillPoly(layer, [points], color, cv2.LINE_AA)
                 cv2.fillPoly(alpha, [points], round(opacity * 255 * 1.6), cv2.LINE_AA)
             else:
-                color = (55, 140, 255) if kind == 'embers' else (235, 235, 235)
+                color = _bgr(params, (55, 140, 255) if kind == 'embers' else (235, 235, 235))
                 cv2.circle(layer, point, max(1, round(radius)), color, -1, cv2.LINE_AA)
                 cv2.circle(alpha, point, max(1, round(radius)), round(opacity * 255), -1, cv2.LINE_AA)
         if depth != 1:
@@ -187,7 +203,9 @@ def _weather(frame, kind, sec, guard):
     return np.clip(frame * (1 - alpha) + light, 0, 255).astype(np.uint8)
 
 
-def comic_fx(frame, fx, local, duration, fps, matrix=None, src_size=None, fx_origin=None, subject=None, subject_matte=None):
+def comic_fx(frame, fx, local, duration, fps, matrix=None, src_size=None, fx_origin=None, subject=None, subject_matte=None,
+             params=None):
+    params = params or {}
     if fx not in {'impact_flash', 'rgb_shift', 'speed_lines', 'concentration_lines', 'halftone', 'screen_crack',
                   'rain', 'snow', 'sakura', 'falling_leaves', 'embers', 'lightning', 'heat_wave', 'aura_glow',
                   'flame_outline', 'depth_of_field', 'magic_circle', 'film_grain', 'old_film', 'bloom'}:
@@ -202,15 +220,15 @@ def comic_fx(frame, fx, local, duration, fps, matrix=None, src_size=None, fx_ori
     if guard is None:
         guard = subject_mask(frame.shape, matrix, src_size, subject, fx_origin).astype(np.float32) / 255
     if fx == 'impact_flash':
-        count = min(3, max(1, round(fps / 15)))
+        count = max(1, round(params['flash_duration'] * fps)) if 'flash_duration' in params else min(3, max(1, round(fps / 15)))
         if local >= count:
             return frame
-        return over(frame, [255, 255, 255], np.full((h, w), 1. if local == 0 else .5 ** local, np.float32))
+        return over(frame, _bgr(params, [255, 255, 255]), np.full((h, w), 1. if local == 0 else .5 ** (local * min(1., 3 / count)), np.float32))
     if fx == 'rgb_shift':
         burst = math.exp(-sec * 7) * (0.65 + .35 * math.sin(sec * 65 + .7) ** 2)
-        return rgb_shift(frame, max(.05, min(w, h) * .007 * burst))
+        return rgb_shift(frame, max(.05, min(w, h) * .007 * burst) * params.get('amount', 1))
     if fx in ('speed_lines', 'concentration_lines'):
-        return _line_effect(frame, fx, sec, cx, cy, guard)
+        return _line_effect(frame, fx, sec, cx, cy, guard, params)
     if fx == 'halftone':
         # Analytic antialiased dots retain subpixel coverage and avoid size popping.
         step = max(3., min(w, h) / 100)
@@ -241,7 +259,7 @@ def comic_fx(frame, fx, local, duration, fps, matrix=None, src_size=None, fx_ori
         result = over(frame, [15, 18, 22], cv2.GaussianBlur(alpha, (0, 0), max(.5, unit)) * .4)
         return over(result, [225, 232, 240], alpha * .7)
     if fx in ('rain', 'snow', 'sakura', 'falling_leaves', 'embers'):
-        return _weather(frame, fx, sec, guard)
+        return _weather(frame, fx, sec, guard, params)
     if fx == 'lightning':
         phase = sec % 2.7
         flash = math.exp(-phase * 45) + .4 * math.exp(-((phase - .11) / .025) ** 2)
@@ -267,11 +285,11 @@ def comic_fx(frame, fx, local, duration, fps, matrix=None, src_size=None, fx_ori
             feather = cv2.GaussianBlur(mask, (0, 0), max(.7, unit * 3))
             # Preserve the foreground and its edge; progressively soften more distant background.
             feather = np.maximum(feather, mask)
-            blur = cv2.GaussianBlur(frame, (0, 0), max(.6, unit * 4))
+            blur = cv2.GaussianBlur(frame, (0, 0), max(.6, unit * 4 * params.get('blur', 1)))
             return over(frame, blur, (1 - feather) * .9)
         small_size = max(2, round(w / 3)), max(2, round(h / 3))
         small = cv2.resize(mask, small_size)
-        sigma = max(.5, unit * 4)
+        sigma = max(.5, unit * 4 * params.get('radius', 1))
         halo = cv2.GaussianBlur(small, (0, 0), sigma)
         halo = cv2.resize(halo, (w, h)) * (1 - mask)
         yy, xx = np.indices((h, w), dtype=np.float32)
@@ -282,19 +300,20 @@ def comic_fx(frame, fx, local, duration, fps, matrix=None, src_size=None, fx_ori
                                borderMode=cv2.BORDER_CONSTANT)
             energy = np.clip((halo * .35 + lifted * 1.8) * (.4 + field) * 2.8, 0, 1) ** 1.4
             energy *= 1 - mask
-            light = energy[:, :, None] * np.float32([35, 135, 255])
+            light = energy[:, :, None] * np.float32(_bgr(params, [35, 135, 255]))
         else:
             pulse = .8 + .12 * math.sin(sec * 2.8) + .08 * math.sin(sec * 5.1)
-            light = halo[:, :, None] * np.float32([215, 165, 85]) * pulse * 1.3
+            light = halo[:, :, None] * np.float32(_bgr(params, [215, 165, 85])) * pulse * 1.3
         core = energy if fx == 'flame_outline' else halo * 1.5
         tint = [35, 155, 245] if fx == 'flame_outline' else [220, 185, 115]
+        tint = _bgr(params, tint)
         return screen(over(frame, tint, np.clip(core * .5, 0, .4)), light)
     if fx == 'magic_circle':
         scale = min(2., 1600 / max(w, h))
         layer = np.zeros((max(2, round(h * scale)), max(2, round(w * scale)), 3), np.uint8)
         c = round(cx * scale), round(cy * scale)
-        radius = max(3, round(min(w, h) * .3 * scale))
-        color = (230, 190, 85)
+        radius = max(3, round(min(w, h) * .3 * scale * params.get('size', 1)))
+        color = _bgr(params, (230, 190, 85))
         thick = max(1, round(unit * scale * .8))
         for ratio in (1, .94, .78, .55):
             cv2.circle(layer, c, round(radius * ratio), color, thick, cv2.LINE_AA)
@@ -316,6 +335,7 @@ def comic_fx(frame, fx, local, duration, fps, matrix=None, src_size=None, fx_ori
         luminance = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255
         grain = rng.normal(0, 1, (h, w)).astype(np.float32)
         grain *= (1.7 if fx == 'film_grain' else 2.7) * (.5 + .5 * np.sin(luminance * math.pi))
+        grain *= params.get('amount', 1)
         out = frame.astype(np.float32) + grain[:, :, None]
         if fx == 'old_film':
             out *= 1 + .009 * math.sin(sec * 19) + .004 * math.sin(sec * 37)
@@ -331,10 +351,11 @@ def comic_fx(frame, fx, local, duration, fps, matrix=None, src_size=None, fx_ori
     if fx == 'bloom':
         small = cv2.resize(frame, (max(2, w // 4), max(2, h // 4)), interpolation=cv2.INTER_AREA).astype(np.float32)
         lum = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY) / 255
-        knee = np.clip((lum - .6) / .35, 0, 1)
+        threshold = params.get('threshold', .6)
+        knee = np.clip((lum - threshold) / max(.05, .95 - threshold), 0, 1)
         bright = small * (knee * knee * (3 - 2 * knee))[:, :, None]
-        near = cv2.GaussianBlur(bright, (0, 0), max(.5, unit * 1.5))
-        far = cv2.GaussianBlur(bright, (0, 0), max(.7, unit * 5))
+        near = cv2.GaussianBlur(bright, (0, 0), max(.5, unit * 1.5 * params.get('radius', 1)))
+        far = cv2.GaussianBlur(bright, (0, 0), max(.7, unit * 5 * params.get('radius', 1)))
         glow = cv2.resize(near * .16 + far * .12, (w, h))
         return screen(frame, glow)
     return None

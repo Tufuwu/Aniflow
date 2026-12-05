@@ -50,6 +50,12 @@ def create_shot_blueprint(model_factory=None, speech=None, transcriber=None):
         return jsonify(presets=PRESETS, emotions=EMOTIONS, elevenlabs_ready=get_elevenlabs_tts().available,
                        expressive_models=["eleven_v4", "eleven_v3"], edge_note="仅调整语速及额外停顿；不模拟情绪或重音")
 
+    @bp.get('/api/editing/effect-capabilities')
+    def effect_capabilities():
+        from pipeline.postproduction.controls import parameter_schema
+        from pipeline.postproduction.timeline import FX, EASING
+        return jsonify(parameters=parameter_schema(sorted(FX)), easings=list(EASING))
+
     @bp.post("/api/editing/voice-key")
     def voice_key():
         from pipeline.elevenlabs_tts import get_elevenlabs_tts

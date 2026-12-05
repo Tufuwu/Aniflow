@@ -116,12 +116,13 @@ def build_project(timeline, images):
                       "rect": rect, "crop": crop, "fit": "contain", "camera": camera, "shake": shake,
                       "transition": {"type": "cut", "frames": 0}})
         # Resolve image geometry and detected faces only once at render time.
-        if shot['motion'] in ('scroll_reveal', 'focus_pull', 'two_shot', 'tilt_reveal'):
+        if shot['motion'] in ('scroll_reveal', 'focus_pull', 'two_shot', 'tilt_reveal') or shot.get('motion_control'):
             clips[-1].pop('camera')
             clips[-1]['motion'] = shot['motion']
             clips[-1]['camera_duration'] = frames
-            clips[-1]['fit'] = 'cover'
-        for field in ('grade', 'fx', 'fx_origin', 'fx_strength', 'subject', 'faces'):
+            if shot['motion'] in ('scroll_reveal', 'focus_pull', 'two_shot', 'tilt_reveal'):
+                clips[-1]['fit'] = 'cover'
+        for field in ('grade', 'fx', 'fx_origin', 'fx_strength', 'subject', 'faces', 'motion_control'):
             if field in shot:
                 clips[-1][field] = shot[field]
         if list(crop) != list(shot['crop']):
@@ -144,6 +145,8 @@ def build_project(timeline, images):
             continue
         clips[i - 1]["duration"] += overlap
         clips[i]["transition"] = {"type": kind, "frames": overlap}
+        if 'transition_center' in shot:
+            clips[i]['transition']['center'] = shot['transition_center']
         incoming = overlap
     audio = []
     for i, item in enumerate(timeline["narration"]):

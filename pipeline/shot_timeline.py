@@ -13,7 +13,9 @@ from pipeline.shot_text_ranges import mapped_text_units
 from pipeline.media_utils import audio_duration, ffmpeg_exe  # noqa: F401  (re-exported)
 from pipeline.postproduction.director import MOTIONS as ENGINE_MOTIONS
 from pipeline.postproduction.timeline import TRANSITIONS as ENGINE_TRANSITIONS
-from pipeline.postproduction.timeline import GRADES, number, rect, valid_fx
+from pipeline.postproduction.timeline import GRADES, EASING, number, rect, valid_fx
+from pipeline.postproduction.controls import valid_motion_control, point
+from pipeline.shot_controls import resolve_group_controls
 
 FPS = 30
 MOTIONS = {"auto", *ENGINE_MOTIONS}
@@ -45,6 +47,9 @@ def validate_shot(shot):
     require(isinstance(shot.get('grade', 'none'), str) and shot.get('grade', 'none') in GRADES and
             valid_fx(shot.get('fx', 'none')), '无效的调色或特效预设')
     require(number(shot.get('fx_strength', 1.), 0, 1), '特效强度须在0到1之间')
+    require('motion_control' not in shot or valid_motion_control(shot['motion_control'], EASING), '运镜时间或参数无效')
+    require('transition_duration' not in shot or number(shot['transition_duration'], 0, 5), '转场时长须在0到5秒之间')
+    require('transition_center' not in shot or point(shot['transition_center']), '转场中心无效')
     require('subject' not in shot or rect(shot['subject']), '主体框无效')
     require('faces' not in shot or isinstance(shot['faces'], list) and all(rect(b) for b in shot['faces']), '人脸框无效')
     require('fx_origin' not in shot or isinstance(shot['fx_origin'], list) and len(shot['fx_origin']) == 2 and
@@ -75,6 +80,7 @@ class TimelineDirector:
     def build(self, groups, audio, library):
         by_id = {p["panel_id"]: p for p in library}
         entries, narration, subtitles, cursor = [], [], [], 0
+        effect_cues = []
         semantic_units, semantic_issues, shot_text_units, shot_text_narration_ids = [], [], [], []
         for group in groups:
             nid = group["narration_id"]
@@ -145,6 +151,7 @@ class TimelineDirector:
                 allocations[shot["shot_id"]] = count
                 remaining -= count
             local = cursor
+            group_entry_start = len(entries)
             for index, shot in enumerate(shots):
                 count = shot["duration_frames"] or allocations[shot["shot_id"]]
                 panel = by_id[shot["panel_id"]]
@@ -155,8 +162,12 @@ class TimelineDirector:
                 entries.append({**deepcopy(shot), "motion": motion, "narration_id": nid,
                                 "event_id": group["event_id"], "start_frame": local,
                                 "end_frame": local + count, "frames": count,
-                                "transition_frames": 0 if shot["transition"] == "cut" else min(TRANSITION_FRAMES, count // 4)})
+                                "transition_frames": 0 if shot["transition"] == "cut" else min(
+                                    round(shot.get('transition_duration', TRANSITION_FRAMES / FPS) * FPS),
+                                    count - 1 if 'transition_duration' in shot else count // 4)})
                 local += count
+            effect_cues.extend({'narration_id': nid, **cue} for cue in resolve_group_controls(
+                entries[group_entry_start:], group['selected'], group['text'], audio[nid], cursor, FPS))
             narration.append({"narration_id": nid, "start_frame": cursor, "end_frame": cursor + frames,
                               "audio_duration": measured, "audio_path": audio[nid]["path"],
                               "audio_sha256": audio[nid]["sha256"], "text": group["text"]})
@@ -190,13 +201,16 @@ class TimelineDirector:
                     subtitles.append({"narration_id": nid, "text": part, "start_frame": boundary, "end_frame": end})
                     boundary = end
             cursor += frames
-        return {"fps": FPS, "width": 1080, "height": 1920, "codec": "h264", "total_frames": cursor,
+        timeline = {"fps": FPS, "width": 1080, "height": 1920, "codec": "h264", "total_frames": cursor,
                 "duration": cursor / FPS, "shots": entries, "narration": narration, "subtitles": subtitles,
                 "semantic_units":semantic_units, "semantic_issues":semantic_issues,
                 'shot_text_units':shot_text_units, 'shot_text_narration_ids':shot_text_narration_ids,
                 "subtitle_alignment": "measured_shot_text_ranges" if shot_text_units else "measured_semantic_units" if semantic_units or any(a.get("unit_timings") for a in audio.values()) else "phrase_proportional_to_measured_audio",
                 "subtitle_note": "按图片文字范围和实测配音边界安排字幕；范围内按短语分配" if shot_text_units else "按实测语义段音频安排字幕；段内按短语分配，非字级强制对齐" if semantic_units or any(a.get("unit_timings") for a in audio.values()) else
                                  "短语按实际音频时长分配；不是字级强制对齐", "sync_tolerance": 1 / FPS}
+        if effect_cues:
+            timeline['effect_cues'] = effect_cues
+        return timeline
 
 
 def semantic_alignment(timeline, manual_narration_ids=()):

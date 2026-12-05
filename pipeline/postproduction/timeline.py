@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from filelock import FileLock
+from .controls import valid_effect, valid_motion_control
 
 
 FORMAT = 'aniflow.postproduction'
@@ -54,9 +55,10 @@ def rect(value):
     return w > 0 and h > 0 and x + w <= 1.000000001 and y + h <= 1.000000001
 
 
-def valid_fx(value):
-    return (isinstance(value, str) and value in FX or
-            isinstance(value, list) and len(value) <= 16 and all(isinstance(v, str) and v in FX for v in value))
+def valid_fx(value, *, anchors=True):
+    return (isinstance(value, (str, dict)) and valid_effect(value, FX, anchors=anchors) or
+            isinstance(value, list) and len(value) <= 16 and
+            all(valid_effect(v, FX, anchors=anchors) for v in value))
 
 
 def keyframes(points, duration, fields):
@@ -130,6 +132,8 @@ def validate(timeline):
                         '无效的运镜预设')
                 require('camera_duration' not in clip or integer(clip['camera_duration'], 1, duration),
                         '运镜时长必须在镜头帧数内')
+                require('motion_control' not in clip or valid_motion_control(clip['motion_control'], EASING, anchors=False),
+                        '无效的运镜时间或参数；口播锚点须先排轴')
                 require('fx_origin' not in clip or isinstance(clip['fx_origin'], (list, tuple)) and len(clip['fx_origin']) == 2 and
                         all(number(v, 0, 1) for v in clip['fx_origin']), '特效中心必须是归一化坐标')
                 require('center' not in transition or isinstance(transition['center'], list) and len(transition['center']) == 2 and
@@ -138,13 +142,13 @@ def validate(timeline):
                         number(clip.get('shake', 0), 0, .05) and number(clip.get('opacity', 1), 0, 1),
                         '无效的画面适配、抖动或透明度')
                 require(isinstance(clip.get('grade', 'none'), str) and clip.get('grade', 'none') in GRADES and
-                        valid_fx(clip.get('fx', 'none')), '无效的调色或特效预设')
+                        valid_fx(clip.get('fx', 'none'), anchors=False), '无效的调色、特效参数或未排轴的口播锚点')
                 require(number(clip.get('fx_strength', 1.), 0, 1), '特效强度须在0到1之间')
                 keyframes(clip.get('camera', []), duration, {'x': (0, 1), 'y': (0, 1), 'zoom': (1, 4),
                                                            'rotation': (-360, 360)})
             else:
                 require(not {'rect', 'crop', 'subject', 'faces', 'fit', 'shake', 'opacity', 'camera', 'motion', 'camera_duration',
-                             'grade', 'fx', 'fx_origin', 'fx_strength'}.intersection(clip),
+                             'grade', 'fx', 'fx_origin', 'fx_strength', 'motion_control'}.intersection(clip),
                         '音轨不接受画面参数')
             previous_end, incoming_overlap = start + duration, overlap
             total = max(total, previous_end)

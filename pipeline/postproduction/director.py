@@ -10,6 +10,7 @@ import numpy as np
 
 from .media import VideoFrames, black_edges, camera_matrix, probe, read_image, subject_cropped
 from .effects import GUARDED_FX
+from .controls import fx_names, valid_motion_control
 from .timeline import CAMERA, FORMAT, GRADES, TRANSITIONS, number, rect, require, sample_curve, valid_fx, validate
 
 
@@ -163,8 +164,7 @@ def clip_subjects(clip, source):
     crop = clip.get('crop', [0, 0, 1, 1])
     faces = [b for b in (crop_box(b, crop) for b in clip.get('faces', [])) if b]
     subject = crop_box(clip['subject'], crop) if clip.get('subject') else None
-    effects = clip.get('fx', [])
-    effects = [effects] if isinstance(effects, str) else effects
+    effects = fx_names(clip.get('fx', []))
     needs_face = clip.get('motion') in ('focus_pull', 'two_shot', 'tilt_reveal') or bool(
         GUARDED_FX.intersection(effects))
     if (not faces and not subject and needs_face) or (clip.get('motion') == 'two_shot' and len(faces) < 2):
@@ -180,12 +180,31 @@ def clip_subjects(clip, source):
 
 def clip_camera(clip, source, target, fps, subjects=None):
     """Resolve a runtime preset in cropped-source coordinates; authored keyframes take precedence."""
+    control = clip.get('motion_control', {})
+    start = round(control.get('start', 0) * fps)
+    count = max(1, round(control['duration'] * fps)) if 'duration' in control else max(1, clip.get('camera_duration', clip['duration']) - start)
     if 'camera' in clip or 'motion' not in clip:
-        return clip.get('camera', []), clip.get('shake', 0)
-    faces, subject = subjects if subjects is not None else clip_subjects(clip, source)
-    points, shake = camera_preset(clip['motion'], clip.get('camera_duration', clip['duration']), fps=fps, source=source.shape[1::-1],
-                                 target=target, faces=faces, subject=subject, fit=clip.get('fit', 'cover'))
-    return points, clip.get('shake', shake)
+        points, shake = clip.get('camera', []), clip.get('shake', 0)
+        if control and points:
+            old_end = max(1, points[-1]['frame'])
+            points = list({round(p['frame'] / old_end * (count - 1)): p for p in points}.items())
+            points = [{**p, 'frame': f} for f, p in points]
+    else:
+        faces, subject = subjects if subjects is not None else clip_subjects(clip, source)
+        points, shake = camera_preset(clip['motion'], count, fps=fps, source=source.shape[1::-1],
+                                     target=target, faces=faces, subject=subject, fit=clip.get('fit', 'cover'))
+    if control:
+        amount = control.get('amount', 1)
+        points = [{**p, 'x': min(1, max(0, .5 + (p['x'] - .5) * amount)),
+                   'y': min(1, max(0, .5 + (p['y'] - .5) * amount)),
+                   'zoom': min(4, max(1, 1 + (p['zoom'] - 1) * amount)),
+                   'rotation': p['rotation'] * amount,
+                   'ease': control.get('ease', p.get('ease', 'linear'))} for p in points]
+        poses = list(sample_curve(points, count, CAMERA))
+        # Sampling also handles a motion that began in an earlier semantic slice.
+        points = [{'frame': f, **poses[min(count - 1, max(0, f - start))], 'ease': 'linear'}
+                  for f in range(clip['duration'])]
+    return points, control.get('shake', clip.get('shake', shake))
 
 
 def _safe_camera(motion, frames, subject, focus, source, target, fps=30, faces=None, explicit=False):
@@ -360,6 +379,10 @@ def plan(shots, *, base='.', width=1920, height=1080, fps=30, advisor=None):
         for field in ('grade', 'fx', 'fx_origin', 'fx_strength'):
             if field in shot:
                 clip[field] = shot[field]
+        if 'motion_control' in shot:
+            from .timeline import EASING
+            require(valid_motion_control(shot['motion_control'], EASING, anchors=False), '独立后期输入须使用秒数运镜时间')
+            clip['motion_control'] = shot['motion_control']
         clips.append(clip)
         decisions.append({'clip': name, 'text': text, 'pace': pace, 'motion': motion, 'transition': transition,
                           'advisor_error': model_error, 'subject_source': subject_source, **analysis})

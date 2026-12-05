@@ -243,6 +243,28 @@ def test_sync_validator_rejects_shifted_audio_and_missing_subtitles(chapter):
         validate_timeline(changed)
 
 
+def test_manual_effects_survive_review_timeline_and_export_adapter(chapter):
+    from pipeline.postproduction.story_export import build_project
+    state = reviewed(chapter)
+    pipeline = chapter[2]
+    group = state['groups'][1]
+    shots = copy.deepcopy(group['selected'])
+    shots[0].update(motion='focus_pull', transition='ink_bleed', grade='faded_warm',
+                    fx=['film_grain', 'bloom'], fx_strength=.6, faces=[[.2, .2, .2, .2]])
+    state = pipeline.review(group['narration_id'], 'update', state['revision'], {'selected': shots})
+    assert state['groups'][1]['review_status'] == 'pending'
+    state = pipeline.review(group['narration_id'], 'approve', state['revision'], {})
+    state = pipeline.direct(state['revision'])
+    timeline = state['timeline']
+    images = {i: ('fixture.png', s['crop']) for i, s in enumerate(timeline['shots'])}
+    project = build_project(timeline, images)
+    clip = next(c for c in project['tracks'][0]['clips'] if c.get('motion') == 'focus_pull')
+    assert clip['fx'] == ['film_grain', 'bloom'] and clip['grade'] == 'faded_warm'
+    assert clip['fx_strength'] == .6
+    assert clip['faces'] == [[.2, .2, .2, .2]] and clip['fit'] == 'cover'
+    assert clip['transition']['type'] == 'ink_bleed'
+
+
 def wait_job(client, base, response):
     assert response.status_code == 202, response.get_json()
     jid = response.get_json()['job_id']

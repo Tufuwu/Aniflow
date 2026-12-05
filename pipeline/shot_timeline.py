@@ -13,13 +13,13 @@ from pipeline.shot_text_ranges import mapped_text_units
 from pipeline.media_utils import audio_duration, ffmpeg_exe  # noqa: F401  (re-exported)
 from pipeline.postproduction.director import MOTIONS as ENGINE_MOTIONS
 from pipeline.postproduction.timeline import TRANSITIONS as ENGINE_TRANSITIONS
+from pipeline.postproduction.timeline import GRADES, number, rect, valid_fx
 
 FPS = 30
 MOTIONS = {"auto", *ENGINE_MOTIONS}
 TRANSITIONS = set(ENGINE_TRANSITIONS)
 # Names saved by the removed legacy renderer; mapped on read so old projects still load.
-LEGACY_MOTIONS = {"zoom_in": "push_slow", "zoom_out": "pull_back", "pan_left": "pan_horizontal",
-                  "pan_right": "pan_horizontal", "pan_up": "pan_vertical", "pan_down": "pan_vertical"}
+LEGACY_MOTIONS = {"zoom_in": "push_slow", "zoom_out": "pull_back"}
 LEGACY_TRANSITIONS = {"fade": "black"}
 TRANSITION_FRAMES = 8
 
@@ -42,6 +42,13 @@ def validate_shot(shot):
     require(x >= 0 and y >= 0 and w > 0 and h > 0 and x + w <= 1.000001 and y + h <= 1.000001,
             "裁切范围超出原图")
     require(shot.get("motion") in MOTIONS and shot.get("transition") in TRANSITIONS, "镜头运动或转场无效")
+    require(isinstance(shot.get('grade', 'none'), str) and shot.get('grade', 'none') in GRADES and
+            valid_fx(shot.get('fx', 'none')), '无效的调色或特效预设')
+    require(number(shot.get('fx_strength', 1.), 0, 1), '特效强度须在0到1之间')
+    require('subject' not in shot or rect(shot['subject']), '主体框无效')
+    require('faces' not in shot or isinstance(shot['faces'], list) and all(rect(b) for b in shot['faces']), '人脸框无效')
+    require('fx_origin' not in shot or isinstance(shot['fx_origin'], list) and len(shot['fx_origin']) == 2 and
+            all(number(v, 0, 1) for v in shot['fx_origin']), '特效中心无效')
     frames = shot.get("duration_frames")
     require(frames is None or type(frames) is int and 1 <= frames <= 36000, "镜头时长应为1到36000帧或自动")
 

@@ -5,6 +5,10 @@
   const enc = encodeURIComponent;
   let project, state = {}, tab = 'selection', historyRevision = null, busy = false, generation = 0, timer, activeCrop, useModel = false;
   const motionLabels = {auto:'自动安排',hold:'静止',push_slow:'慢推',push_fast:'快推',pull_back:'拉远',pan_horizontal:'水平平移',pan_vertical:'垂直平移',close_up:'特写',center:'居中推近',rotate:'旋转',shake:'震屏'};
+  Object.assign(motionLabels, {pan_left:'向左平移',pan_right:'向右平移',pan_up:'向上平移',pan_down:'向下平移',scroll_reveal:'长图滚动',snap_zoom:'瞬间猛推',dolly_zoom:'眩晕推近',focus_pull:'人脸聚焦',two_shot:'双人对话',drift:'缓慢漂移',impact_shake:'冲击震屏',tilt_reveal:'仰摇登场'});
+  const transitionLabels = {cut:'直切',dissolve:'叠化',black:'黑场',white_flash:'闪白',slide:'向左推移',mask:'擦除',zoom:'缩放',radial_blur:'径向模糊',whip_pan:'快速横甩',slide_left:'左推',slide_right:'右推',slide_up:'上推',slide_down:'下推',iris:'圆形展开',page_turn:'翻页',panel_split:'分格裂开',glitch:'故障',ink_bleed:'墨水晕开',shatter:'碎裂飞散',luma_fade:'亮度渐显',flash_cut:'闪白快切',blur_dissolve:'模糊叠化'};
+  const gradeLabels = {none:'无',retro_vignette:'复古暗角',warm_dim:'暖暗',dark_suspense:'悬疑暗调',warm_bright:'暖亮',vignette_subtle:'轻微暗角',black_white:'黑白',faded_warm:'褪色暖黄',cold_blue:'高对比冷蓝',selective_red:'只留红色'};
+  const fxLabels = {sweep_glow:'扫光',pulse_rings:'扩散光环',dust_motes:'浮尘',mist_drift:'雾气',poison_smoke:'毒烟',candle_flicker:'烛光',aura_pulse:'气场脉冲',speed_lines:'速度线',concentration_lines:'集中线',halftone:'网点',impact_flash:'冲击闪白',rgb_shift:'RGB色差',screen_crack:'屏幕裂纹',rain:'下雨',snow:'下雪',sakura:'樱花',falling_leaves:'落叶',embers:'余烬',lightning:'雷电',heat_wave:'热浪',aura_glow:'主体光芒',flame_outline:'火焰光环',magic_circle:'魔法阵',film_grain:'胶片颗粒',old_film:'老电影划痕',depth_of_field:'景深模糊',bloom:'光晕'};
   const api = () => `/api/editing/${enc(project)}`;
   const image = pid => `${api()}/evidence/${enc(pid)}?revision=${enc(state.revision)}`;
   const shotImage = (nid, pid) => `${api()}/preview/${enc(nid)}/${enc(pid)}?revision=${enc(state.revision)}`;
@@ -131,9 +135,11 @@
     const shot=structuredClone(groupById(nid).selected.find(s=>s.panel_id===pid));
     activeCrop={nid,pid,shot,image:new Image(),generation};
     $('#crop-error').textContent='';
-    $('#crop-controls').innerHTML=`<p>来源 ${esc(pid)}</p><div class="row">${['X','Y','宽','高'].map((label,i)=>`<label>${label}（0–1）<input id="crop-${i}" type="number" min="0" max="1" step="0.001" value="${shot.crop[i]}"></label>`).join('')}</div><label>运动<select id="crop-motion">${Object.entries(motionLabels).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label><label>转场<select id="crop-transition"><option value="cut">直切</option><option value="dissolve">叠化</option><option value="black">黑场</option><option value="white_flash">闪白</option><option value="slide">推移</option><option value="mask">擦除</option><option value="zoom">缩放</option><option value="radial_blur">径向模糊</option></select></label><label>指定秒数（留空自动）<input id="crop-duration" type="number" min="0.034" max="1200" step="0.033333" value="${shot.duration_frames ? shot.duration_frames/30 : ''}"></label><p class="muted">修改后的选择与裁切需重新审核。指定时长与实际音频冲突时，系统会要求调整。</p>`;
+    $('#crop-controls').innerHTML=`<p>来源 ${esc(pid)}</p><div class="row">${['X','Y','宽','高'].map((label,i)=>`<label>${label}（0–1）<input id="crop-${i}" type="number" min="0" max="1" step="0.001" value="${shot.crop[i]}"></label>`).join('')}</div><label>运动<select id="crop-motion">${Object.entries(motionLabels).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label><label>转场<select id="crop-transition">${Object.entries(transitionLabels).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label><label>调色<select id="crop-grade">${Object.entries(gradeLabels).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label><label>特效强度<input id="crop-fx-strength" type="range" min="0" max="1" step="0.05" value="${shot.fx_strength ?? 1}"></label><fieldset class="crop-fx-grid"><legend>特效（可叠加）</legend>${Object.entries(fxLabels).map(([id,label])=>`<label><input type="checkbox" name="crop-fx" value="${id}">${label}</label>`).join('')}</fieldset><label>指定秒数（留空自动）<input id="crop-duration" type="number" min="0.034" max="1200" step="0.033333" value="${shot.duration_frames ? shot.duration_frames/30 : ''}"></label><p class="muted">修改后的选择与裁切需重新审核。指定时长与实际音频冲突时，系统会要求调整。</p>`;
     if (groupById(nid).text_mapping) $('#crop-controls').insertAdjacentHTML('beforeend', `<label>对应文字范围（每行 起点:终点 | 承接方式 | 理由）<textarea id="crop-text-ranges" rows="5">${esc((shot.text_ranges || []).map(r=>`${r.start_char}:${r.end_char} | ${matchLabels[r.match_type || 'direct']} | ${r.reason || '原文直接对应'}`).join('\n'))}</textarea></label><p class="muted">承接方式：直接展示、过渡延续、吐槽反应、画面回扣。从0计数，末端不包含；表情算一个字符。文字由当前原文读取。</p>`);
-    const legacyMotion={zoom_in:'push_slow',zoom_out:'pull_back',pan_left:'pan_horizontal',pan_right:'pan_horizontal',pan_up:'pan_vertical',pan_down:'pan_vertical'};$('#crop-motion').value=legacyMotion[shot.motion]||shot.motion;$('#crop-transition').value=shot.transition==='fade'?'black':shot.transition;
+    const legacyMotion={zoom_in:'push_slow',zoom_out:'pull_back'};$('#crop-motion').value=legacyMotion[shot.motion]||shot.motion;$('#crop-transition').value=shot.transition==='fade'?'black':shot.transition;
+    $('#crop-grade').value=shot.grade || 'none';
+    const effects=Array.isArray(shot.fx) ? shot.fx : [shot.fx];document.querySelectorAll('[name="crop-fx"]').forEach(input=>{input.checked=effects.includes(input.value);});
     activeCrop.image.onload=()=>{if(!activeCrop || activeCrop.pid!==pid) return;const canvas=$('#crop-canvas');const scale=Math.min(1,600/activeCrop.image.width,640/activeCrop.image.height);canvas.width=Math.round(activeCrop.image.width*scale);canvas.height=Math.round(activeCrop.image.height*scale);paintCrop();};
     activeCrop.image.src=image(pid);$('#crop-dialog').showModal();
   }
@@ -163,6 +169,10 @@
       }
       edit.shot.text_ranges=ranges;
     }
+    edit.shot.grade=$('#crop-grade').value;edit.shot.fx_strength=Number($('#crop-fx-strength').value);
+    const checkedFx=Array.from(document.querySelectorAll('[name="crop-fx"]:checked'),input=>input.value),previousFx=Array.isArray(edit.shot.fx)?edit.shot.fx:[edit.shot.fx];
+    edit.shot.fx=[...previousFx.filter(fx=>checkedFx.includes(fx)),...checkedFx.filter(fx=>!previousFx.includes(fx))];
+    if(edit.shot.fx.length>16){$('#crop-error').textContent='每个镜头最多叠加16种特效。';return;}
     edit.shot.motion=$('#crop-motion').value;edit.shot.transition=$('#crop-transition').value;const value=$('#crop-duration').value;edit.shot.duration_frames=value ? Math.round(Number(value)*30) : null;
     const selected=structuredClone(groupById(edit.nid).selected).map(s=>s.panel_id===edit.pid?edit.shot:s);$('#crop-dialog').close();await update(edit.nid,selected);
   };

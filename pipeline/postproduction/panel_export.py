@@ -15,7 +15,7 @@ import config
 from pipeline.media_utils import audio_duration
 from pipeline.quality_enhancement import EnhancementOptions, prepare_panels
 from pipeline.shot_timeline import LEGACY_MOTIONS
-from pipeline.postproduction.director import MOTIONS, camera_preset, plan
+from pipeline.postproduction.director import MOTIONS, plan
 from pipeline.postproduction.media import probe
 from pipeline.postproduction.render import render
 
@@ -107,7 +107,12 @@ def build_project(items, size, fps, animation_style='auto', *, audio=(), bgm_pat
     starts, cursor = [], 0
     for i, clip in enumerate(clips):
         if override and project['assets'][clip['asset']]['kind'] == 'image':
-            clip['camera'], clip['shake'] = camera_preset(override, base[i])
+            clip['motion'] = override
+            clip['camera_duration'] = base[i]
+            clip.pop('camera', None)
+            clip.pop('shake', None)
+            if override in ('scroll_reveal', 'focus_pull', 'two_shot', 'tilt_reveal'):
+                clip['fit'] = 'cover'
         if project['assets'][clip['asset']]['kind'] == 'image':
             clip['grade'] = PANEL_GRADE
         clip['start'] = cursor

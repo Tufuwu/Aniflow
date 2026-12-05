@@ -17,7 +17,7 @@ from pipeline.shot_selector import require
 from pipeline.media_utils import audio_duration, ffmpeg_exe
 from pipeline.shot_timeline import FPS, validate_timeline
 from pipeline.quality_enhancement import EnhancementOptions, EnhancementService
-from pipeline.postproduction.director import camera_preset
+from pipeline.postproduction.director import camera_preset, crop_box
 from pipeline.postproduction.render import render
 from pipeline.postproduction.timeline import FORMAT
 
@@ -111,10 +111,29 @@ def build_project(timeline, images):
         name = f"shot-{i}"
         assets[name] = {"kind": "image", "path": str(path)}
         frames = shot["frames"]
-        camera, shake = camera_preset(shot["motion"], frames)
+        camera, shake = camera_preset(shot["motion"], frames, fps=FPS)
         clips.append({"id": name, "asset": name, "start": shot["start_frame"], "duration": frames,
                       "rect": rect, "crop": crop, "fit": "contain", "camera": camera, "shake": shake,
                       "transition": {"type": "cut", "frames": 0}})
+        # Resolve image geometry and detected faces only once at render time.
+        if shot['motion'] in ('scroll_reveal', 'focus_pull', 'two_shot', 'tilt_reveal'):
+            clips[-1].pop('camera')
+            clips[-1]['motion'] = shot['motion']
+            clips[-1]['camera_duration'] = frames
+            clips[-1]['fit'] = 'cover'
+        for field in ('grade', 'fx', 'fx_origin', 'fx_strength', 'subject', 'faces'):
+            if field in shot:
+                clips[-1][field] = shot[field]
+        if list(crop) != list(shot['crop']):
+            # Enhancement derivatives have already applied the original crop.
+            if 'faces' in shot:
+                clips[-1]['faces'] = [b for b in (crop_box(b, shot['crop']) for b in shot['faces']) if b]
+            if 'subject' in shot:
+                box = crop_box(shot['subject'], shot['crop'])
+                if box:
+                    clips[-1]['subject'] = box
+                else:
+                    clips[-1].pop('subject', None)
     incoming = 0
     for i in range(1, len(clips)):
         shot, previous = timeline["shots"][i], timeline["shots"][i - 1]

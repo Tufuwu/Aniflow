@@ -16,6 +16,10 @@ import numpy as np
 from .media import (VideoFrames, black_edges, blurred_background, camera_matrix, ffmpeg, pixel_rect, probe, read_image,
                     subject_cropped, transform)
 from .timeline import CAMERA, asset_paths, require, sample_curve, validate
+from .director import clip_camera, clip_subjects
+from .effects import comic_fx, GUARDED_FX
+from .transitions import comic_transition
+from .matte import prepare_matte, project_matte
 
 
 SAMPLE_RATE = 48000
@@ -67,6 +71,25 @@ def apply_grade(frame, grade):
         f[:, :, 2] *= 1.03
     elif grade == 'vignette_subtle':
         f *= _vignette_mask(frame.shape, 0.22)
+    elif grade == 'black_white':
+        f = cv2.cvtColor(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR).astype(np.float32)
+    elif grade == 'faded_warm':
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY).astype(np.float32)[:, :, None]
+        f = (f * .68 + gray * .32) * .86 + 18
+        warmth = (1 - gray / 255) * np.float32([-7, 1, 11])
+        f += warmth
+    elif grade == 'cold_blue':
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY).astype(np.float32)[:, :, None] / 255
+        # Cool shadows, neutral highlights, with a soft contrast curve preserving ink detail.
+        f = (f / 255 - .5) * 1.12 + .5
+        f += (1 - gray) ** 1.5 * np.float32([.045, .012, -.025])
+        f = (f * .96 + .015) * 255
+    elif grade == 'selective_red':
+        hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+        hue = np.minimum(hsv[:, :, 0].astype(np.float32), 180 - hsv[:, :, 0].astype(np.float32))
+        keep = np.clip((18 - hue) / 6, 0, 1) * np.clip((hsv[:, :, 1].astype(np.float32) - 65) / 40, 0, 1)
+        gray = cv2.cvtColor(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR)
+        f = frame * keep[:, :, None] + gray * (1 - keep[:, :, None])
     return np.clip(f, 0, 255).astype(np.uint8)
 
 
@@ -109,9 +132,22 @@ def _get_motes(seed=7, count=36):
     return motes
 
 
-def apply_fx(frame, fx, local, duration, fps=30, matrix=None, src_size=None, fx_origin=None):
+def apply_fx(frame, fx, local, duration, fps=30, matrix=None, src_size=None, fx_origin=None, subject=None,
+             subject_matte=None, strength=1.):
+    if strength <= 0:
+        return frame
+    if strength < 1:
+        effected = apply_fx(frame, fx, local, duration, fps, matrix, src_size, fx_origin, subject, subject_matte)
+        return cv2.addWeighted(frame, 1 - strength, effected, strength, 0)
+    if isinstance(fx, list):
+        for effect in fx:
+            frame = apply_fx(frame, effect, local, duration, fps, matrix, src_size, fx_origin, subject, subject_matte)
+        return frame
     if not fx or fx == 'none':
         return frame
+    extra = comic_fx(frame, fx, local, duration, fps, matrix, src_size, fx_origin, subject, subject_matte)
+    if extra is not None:
+        return extra
     h, w = frame.shape[:2]
     t = local / max(1, duration - 1)
     sec = local / max(1.0, float(fps))
@@ -229,11 +265,16 @@ def apply_fx(frame, fx, local, duration, fps=30, matrix=None, src_size=None, fx_
     return frame
 
 
-def transition_frame(previous, current, kind, progress):
+def transition_frame(previous, current, kind, progress, center=None):
     if progress <= 0:
         return previous
     if progress >= 1:
         return current
+    if kind == 'cut':
+        return current
+    extra = comic_transition(previous, current, kind, progress, center)
+    if extra is not None:
+        return extra
     if kind == 'dissolve':
         return cv2.addWeighted(previous, 1 - progress, current, progress, 0)
     if kind == 'black':
@@ -286,6 +327,10 @@ class ClipReader:
         self.position = 0.
         self.fps = fps
         self.camera = sample_curve(clip.get('camera', []), clip['duration'], CAMERA)
+        self.camera_ready = False
+        self.shake = clip.get('shake', 0)
+        self.fx_subject = None
+        self.matte = None
         self.speed = sample_curve(clip.get('speed', []), clip['duration'], {'rate': 1.})
         self.kind, self.path = asset['kind'], path
 
@@ -303,8 +348,20 @@ class ClipReader:
         left, top, right, bottom = crop
         frame = source[top:bottom, left:right]
         fit = self.clip.get('fit', 'cover')
+        if not self.camera_ready:
+            subjects = clip_subjects(self.clip, frame)
+            faces, subject = subjects
+            self.fx_subject = max(faces, key=lambda b: b[2] * b[3]) if faces else subject
+            effects = self.clip.get('fx', [])
+            effects = [effects] if isinstance(effects, str) else effects
+            if (self.fx_subject is not None and GUARDED_FX.intersection(effects) or
+                    {'aura_glow', 'flame_outline', 'depth_of_field'}.intersection(effects)):
+                self.matte = prepare_matte(frame, self.fx_subject, face=bool(faces))
+            points, self.shake = clip_camera(self.clip, frame, target, self.fps, subjects)
+            self.camera = sample_curve(points, self.clip['duration'], CAMERA)
+            self.camera_ready = True
         matrix, clamped = camera_matrix(frame.shape[1::-1], target, next(self.camera), fit, local,
-                                        self.clip.get('shake', 0), fps=self.fps)
+                                        self.shake, fps=self.fps)
         if clamped:
             self.report['camera_clamped_frames'] += 1
         if subject_cropped(self.clip.get('subject'), (w, h), crop, matrix, target):
@@ -319,7 +376,9 @@ class ClipReader:
         rendered = apply_grade(rendered, self.clip.get('grade', 'none'))
         rendered = apply_fx(rendered, self.clip.get('fx', 'none'), local, self.clip['duration'], fps=self.fps,
                             matrix=matrix, src_size=(frame.shape[1], frame.shape[0]),
-                            fx_origin=self.clip.get('fx_origin'))
+                            fx_origin=self.clip.get('fx_origin'), subject=self.fx_subject,
+                            subject_matte=project_matte(self.matte, matrix, target) if self.matte is not None else None,
+                            strength=self.clip.get('fx_strength', 1.))
         last = self.clip['duration'] - 1
         if local % max(1, self.fps // 2) == 0 or local == last:
             key = 'rendered_black_edges'
@@ -333,7 +392,7 @@ class ClipReader:
         if self.video is not None:
             self.video.close()
             self.video = None
-        self.image = self.bg = None
+        self.image = self.bg = self.matte = None
 
 
 def timeline_size(canvas, preview):
@@ -404,7 +463,7 @@ def draw_track(canvas, active, readers, frame):
             middle = transition['frames'] // 2
             visual_progress = (offset / middle / 2 if offset <= middle else
                                .5 + (offset - middle) / (transition['frames'] - 1 - middle) / 2)
-        picture = transition_frame(old, picture, transition['type'], visual_progress)
+        picture = transition_frame(old, picture, transition['type'], visual_progress, transition.get('center'))
         opacity = previous.get('opacity', 1) * (1 - progress) + opacity * progress
     region = canvas[y:bottom, x:right]
     region[:] = picture if opacity == 1 else cv2.addWeighted(region, 1 - opacity, picture, opacity, 0)

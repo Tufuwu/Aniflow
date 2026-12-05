@@ -449,6 +449,18 @@ function renderSourceStep() {
             <option value="center">居中推近 Center</option>
             <option value="rotate">旋转 Rotate</option>
             <option value="shake">震屏 Shake</option>
+            <option value="pan_left">向左平移</option>
+            <option value="pan_right">向右平移</option>
+            <option value="pan_up">向上平移</option>
+            <option value="pan_down">向下平移</option>
+            <option value="scroll_reveal">长图滚动</option>
+            <option value="snap_zoom">瞬间猛推</option>
+            <option value="dolly_zoom">眩晕推近</option>
+            <option value="focus_pull">人脸聚焦</option>
+            <option value="two_shot">双人对话</option>
+            <option value="drift">缓慢漂移</option>
+            <option value="impact_shake">冲击震屏</option>
+            <option value="tilt_reveal">仰摇登场</option>
           </select>
         </div>
         <div class="form-group">
@@ -3740,6 +3752,18 @@ function renderVideoStep() {
             <option value="center">居中推近 Center</option>
             <option value="rotate">旋转 Rotate</option>
             <option value="shake">震屏 Shake</option>
+            <option value="pan_left">向左平移</option>
+            <option value="pan_right">向右平移</option>
+            <option value="pan_up">向上平移</option>
+            <option value="pan_down">向下平移</option>
+            <option value="scroll_reveal">长图滚动</option>
+            <option value="snap_zoom">瞬间猛推</option>
+            <option value="dolly_zoom">眩晕推近</option>
+            <option value="focus_pull">人脸聚焦</option>
+            <option value="two_shot">双人对话</option>
+            <option value="drift">缓慢漂移</option>
+            <option value="impact_shake">冲击震屏</option>
+            <option value="tilt_reveal">仰摇登场</option>
             <option value="none">⭕ None (Static)</option>
           </select>
           <div class="text-xs text-dim" style="margin-top: 4px;">

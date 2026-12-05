@@ -36,6 +36,9 @@ if str(REPO_ROOT) not in sys.path:
 
 from pipeline.postproduction.media import blurred_background, camera_matrix, read_image, transform
 from pipeline.postproduction.render import apply_fx, apply_grade, transition_frame
+from pipeline.postproduction.director import MOTIONS, camera_preset, clip_camera, clip_subjects
+from pipeline.postproduction.matte import prepare_matte, project_matte
+from pipeline.postproduction.effects import GUARDED_FX
 from pipeline.postproduction.timeline import CAMERA, sample_curve, save_project, validate
 
 
@@ -135,6 +138,12 @@ def parse_transition(val):
     return (s, 0 if s == "cut" else 8)
 
 
+def parse_json_field(value):
+    if isinstance(value, str) and value.lstrip().startswith(('[', '{')):
+        return json.loads(value)
+    return value
+
+
 def load_shots(shots_path, images_dir):
     path = Path(shots_path)
     if path.suffix.lower() == ".json":
@@ -171,8 +180,11 @@ def load_shots(shots_path, images_dir):
             "trans_type": trans_t,
             "trans_frames": trans_f,
             "grade": str(row.get("grade") or "none").strip(),
-            "fx": str(row.get("fx") or "none").strip(),
-            "fx_origin": row.get("fx_origin") or None,
+            "fx": parse_json_field(row.get('fx') or 'none'),
+            "fx_origin": parse_json_field(row.get('fx_origin')) or None,
+            "subject": parse_json_field(row.get('subject')),
+            "faces": parse_json_field(row.get('faces')),
+            "fx_strength": float(row['fx_strength']) if row.get('fx_strength') not in (None, '') else 1.,
             "text": str(row.get("text") or "").strip(),
             "start": float(start_v) if start_v not in (None, "") else None,
             "end": float(end_v) if end_v not in (None, "") else None,
@@ -504,6 +516,8 @@ def write_subtitles(subs, srt_path, ass_path, width, height, font_size=64, margi
 
 
 def cam_kf(preset, duration, fps=30):
+    if preset in MOTIONS and preset != 'push_slow':
+        return camera_preset(preset, duration, fps=fps)[0]
     d = max(2, duration)
     last = d - 1
     if preset == "static":
@@ -730,6 +744,9 @@ def build_timeline_from_shots(shots, blocks, total_s, args, work_dir):
                 "grade": sh["grade"],
                 "fx": sh["fx"],
                 "fx_origin": sh.get("fx_origin"),
+                "subject": sh.get("subject"),
+                "faces": sh.get("faces"),
+                "fx_strength": sh.get('fx_strength', 1.),
             })
 
     total_audio_frames = int(math.ceil(total_s * fps))
@@ -765,8 +782,19 @@ def build_timeline_from_shots(shots, blocks, total_s, args, work_dir):
             "shake": rc["shake"],
             "grade": rc["grade"],
             "fx": rc["fx"],
+            "fx_strength": rc.get('fx_strength', 1.),
             "transition": {"type": trans_t, "frames": trans_f},
         }
+        if not rc.get('camera_keyframes') and rc['camera'] in MOTIONS and rc['camera'] != 'push_slow':
+            clip_entry.pop('camera')
+            clip_entry['motion'] = rc['camera']
+            if not rc['shake']:
+                clip_entry.pop('shake')
+            if rc['camera'] in ('scroll_reveal', 'focus_pull', 'two_shot', 'tilt_reveal'):
+                clip_entry['fit'] = 'cover'
+        for field in ('subject', 'faces'):
+            if rc.get(field):
+                clip_entry[field] = json.loads(rc[field]) if isinstance(rc[field], str) else rc[field]
         if rc.get("spotlight"):
             clip_entry["spotlight"] = rc["spotlight"]
         if rc.get("fx_origin"):
@@ -851,12 +879,16 @@ class FastCvClipRenderer:
         self.path = asset_path
         self.tw, self.th = target_w, target_h
         self.fps = fps
+        self.shake = clip.get('shake', 0.)
+        self.fx_subject = None
+        self.matte = None
         self.poses = list(sample_curve(clip.get("camera", []), clip["duration"], CAMERA))
         self.src = None
         self.bg = None
         self.static_cache = None
         self.is_static = (
-            len(clip.get("camera", [])) <= 1
+            'motion' not in clip
+            and len(clip.get("camera", [])) <= 1
             and clip.get("shake", 0.0) == 0.0
             and clip.get("fx", "none") == "none"
             and not clip.get("spotlight")
@@ -876,6 +908,16 @@ class FastCvClipRenderer:
             sc = 4200.0 / min(cw_px, ch_px)
             crop = cv2.resize(crop, (max(2, round(cw_px * sc)), max(2, round(ch_px * sc))), interpolation=cv2.INTER_AREA)
         self.src = crop
+        subjects = clip_subjects(self.clip, crop)
+        faces, subject = subjects
+        self.fx_subject = max(faces, key=lambda b: b[2] * b[3]) if faces else subject
+        effects = self.clip.get('fx', [])
+        effects = [effects] if isinstance(effects, str) else effects
+        if (self.fx_subject is not None and GUARDED_FX.intersection(effects) or
+                {'aura_glow', 'flame_outline', 'depth_of_field'}.intersection(effects)):
+            self.matte = prepare_matte(crop, self.fx_subject, face=bool(faces))
+        points, self.shake = clip_camera(self.clip, crop, (self.tw, self.th), self.fps, subjects)
+        self.poses = list(sample_curve(points, self.clip['duration'], CAMERA))
         if self.clip.get("fit", "contain") == "contain":
             self.bg = blurred_background(self.src, (self.tw, self.th), dim=0.48)
 
@@ -923,7 +965,7 @@ class FastCvClipRenderer:
         pose = self.poses[min(local, len(self.poses) - 1)]
         fit = self.clip.get("fit", "contain")
         frame_src = self._apply_spotlight(self.src, local)
-        mat, _ = camera_matrix(frame_src.shape[1::-1], (self.tw, self.th), pose, fit, local, self.clip.get("shake", 0.0), fps=self.fps)
+        mat, _ = camera_matrix(frame_src.shape[1::-1], (self.tw, self.th), pose, fit, local, self.shake, fps=self.fps)
         rendered = transform(frame_src, (self.tw, self.th), mat, fit, background=self.bg)
         rendered = apply_grade(rendered, self.clip.get("grade", "none"))
         rendered = apply_fx(
@@ -935,6 +977,9 @@ class FastCvClipRenderer:
             matrix=mat,
             src_size=(frame_src.shape[1], frame_src.shape[0]),
             fx_origin=self.clip.get("fx_origin"),
+            subject=self.fx_subject,
+            subject_matte=project_matte(self.matte, mat, (self.tw, self.th)) if self.matte is not None else None,
+            strength=self.clip.get('fx_strength', 1.),
         )
         if self.is_static:
             self.static_cache = rendered
@@ -943,6 +988,7 @@ class FastCvClipRenderer:
     def close(self):
         self.src = None
         self.bg = None
+        self.matte = None
         self.static_cache = None
 
 

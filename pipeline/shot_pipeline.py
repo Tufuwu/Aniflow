@@ -119,7 +119,7 @@ class ShotEditingPipeline(ImageCleanupMixin, VoicePipelineMixin):
                     shot = deepcopy(existing.get(pid) or {"shot_id": "SH_" + digest([nid, pid])[:16],
                                   "panel_id": pid, "crop": [0, 0, 1, 1], "motion": "auto",
                                   "transition": "cut", "duration_frames": None})
-                    for field in ("crop", "motion", "transition", "duration_frames"):
+                    for field in ("crop", "motion", "transition", "duration_frames", "grade", "fx", "fx_origin", "fx_strength", "subject", "faces"):
                         if field in item:
                             shot[field] = item[field]
                     if 'text_mapping' in group:

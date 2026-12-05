@@ -97,10 +97,13 @@ def camera_matrix(source, target, pose, fit, frame=0, shake=0, fps=30):
         scale = max(span_x / w, span_y / h) * pose['zoom']
     else:
         scale = min(out_w / (c * w + s * h), out_h / (s * w + c * h)) * pose['zoom']
-    t30 = frame * (30.0 / max(1.0, float(fps)))
-    shake_env = max(0.0, 1.0 - t30 / 15.0) if (shake and t30 < 15.0) else 0.0
-    x = pose['x'] * w + w * shake * shake_env * math.sin(t30 * 2.4) - .5
-    y = pose['y'] * h + h * shake * shake_env * math.sin(t30 * 1.7) - .5
+    sec = frame / max(1.0, float(fps))
+    shake_env = math.exp(-7 * sec) * max(0., 1 - (sec / .5) ** 2) if shake and sec < .5 else 0.
+    # Displacement is relative to the visible viewport; long strips no longer jump by their full height.
+    nx = .72 * math.sin(sec * 119) + .28 * math.sin(sec * 173 + .9)
+    ny = .72 * math.sin(sec * 97 + .4) + .28 * math.sin(sec * 157)
+    x = pose['x'] * w + out_w / scale * shake * shake_env * nx - .5
+    y = pose['y'] * h + out_h / scale * shake * shake_env * ny - .5
     clamped = False
     if fit == 'cover':
         dx, dy = span_x / (2 * scale), span_y / (2 * scale)

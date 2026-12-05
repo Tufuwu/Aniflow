@@ -46,9 +46,79 @@ python -m pipeline.postproduction render output/edit.json output/final.mp4
 
 - `rect` 是镜头占据的画布区域，默认 `[0, 0, 1, 1]`。两条视频轨使用 `[0, 0, 0.5, 1]` 和 `[0.5, 0, 0.5, 1]` 可做左右分屏。把上层轨的区域设为 `[0.68, 0.05, 0.27, 0.27]` 可做画中画。`opacity` 默认为 1。
 - `crop` 是素材的取景区，`subject` 是原始素材上的主体框。矩形格式统一为归一化的 `[x, y, width, height]`。`fit` 可选 `cover` 或 `contain`，后者使用模糊背景填充剩余画面。
-- `camera` 列出 `{frame, x, y, zoom, rotation, ease}`。`x` 和 `y` 是取景区内归一化的运镜中心，`zoom` 相对于基础适配倍率，`rotation` 为度数。`shake` 为相对于取景区尺寸的抖动量，范围 0–0.05。`camera_preset()` 可生成快推、慢推、拉远、水平或垂直平移、旋转、特写、居中、抖动与静止的参数。
-- `camera` 和 `speed` 的帧号均从镜头内第 0 帧开始递增。目标关键帧的 `ease` 控制前一段插值，可选 `linear`、`ease_in`、`ease_out`、`ease_in_out`，最后一个关键帧之后保持其值。
-- `transition` 为入场转场，格式是 `{type, frames}`。`cut` 对应 0 帧，其余可选 `dissolve`、`black`、`slide`、`mask` 和 `zoom`，其中 `mask` 是水平遮罩擦除。转场两端使用相同 `rect`，时间轴重叠帧数等于 `frames`，黑场至少占 3 帧，其余转场至少占 2 帧。未放置镜头的画布区域为黑色。
+- `camera` 列出 `{frame, x, y, zoom, rotation, ease}`。`x` 和 `y` 是取景区内归一化的运镜中心，`zoom` 相对于基础适配倍率，`rotation` 为度数。`shake` 为相对于取景区尺寸的抖动量，范围 0–0.05，在开场 0.5 秒内衰减。可直接填写 `motion` 选择下表预设，由渲染器根据裁切后图片、画布和人脸框生成关键帧；显式 `camera`（包括空数组）优先于 `motion`。
+- `camera` 和 `speed` 的帧号均从镜头内第 0 帧开始递增。目标关键帧的 `ease` 控制前一段插值，可选 `linear`、`ease_in`、`ease_out`、`ease_in_out`、`smooth`（两端速度和加速度归零）、`expo_out`（快速起动并收稳），最后一个关键帧之后保持其值。
+- `transition` 为入场转场，格式是 `{type, frames}`。`cut` 对应 0 帧；保留 `dissolve`、`black`、`white_flash`、`slide`、`mask`、`zoom`、`radial_blur`，并支持下表的新转场。转场两端使用相同 `rect`，时间轴重叠帧数等于 `frames`，黑场与闪白至少占 3 帧，其余至少占 2 帧。未放置镜头的画布区域为黑色。
+- `faces` 是原始素材上的人脸框数组，`subject` 是单个主体框，均为归一化 `[x, y, width, height]`。未给框时，人脸相关预设会在首帧调用现有动漫人脸检测；视频使用首帧固定锚点，不进行逐帧追踪。`fx_origin` 是裁切后源图内的归一化 `[x, y]`，会随运镜投影。
+- `fx` 可填一个预设字符串，也可填最多 16 项的数组，按数组顺序叠加；`grade` 为单个调色预设。`fx_strength` 为 0–1 的整体特效强度，默认 1，0 关闭特效；分镜审核页提供强度滑杆。旧工程的单字符串格式继续有效。
+
+## 运镜、特效和转场目录
+
+分镜审核页的“调整裁切 / 运动”可选择全部运镜、转场、调色，并勾选多个特效；主应用的两处 Animation Style 也已补齐运镜。保存后沿用原有的镜头审核和导出流程。
+
+| 新运镜 `motion` | 行为 |
+| --- | --- |
+| `pan_left` / `pan_right` / `pan_up` / `pan_down` | 取景中心沿对应方向移动，保留方向，不再合并成水平或垂直平移 |
+| `scroll_reveal` | 长竖图按宽度覆盖画布，线性从顶部滚到底部，完整运动占当前镜头时长 |
+| `snap_zoom` | 约 0.2 秒推到 1.3 倍，然后保持；极短镜头在最后一帧到位 |
+| `dolly_zoom` | 2D 眩晕近似：推近同时反向轻转 |
+| `focus_pull` | 从全景推到最大人脸或指定主体框，保留周边留白，最大 4 倍 |
+| `two_shot` | 在最大的两个人脸之间停留、平移并返回；不足两张脸时保持已有焦点 |
+| `drift` | 固定随机相位的连续低频漂移，避免随机关键帧连接处停顿 |
+| `impact_shake` | 多频率冲击抖动，指数衰减并在 0.5 秒内停止；振幅相对于可见画面，长图不会因源图高度而猛跳 |
+| `tilt_reveal` | 从画面下方向上摇至人脸或主体中心 |
+
+`camera_preset(motion, frames, focus, fps=30, source=(w,h), target=(w,h), faces=..., subject=...)` 仍返回 `(camera, shake)`。`source` 指裁切后的图像尺寸；直接调用时框也应位于该坐标系。Timeline 中的框则位于原图坐标系，渲染器负责换算。长图和人脸运镜建议 `fit: "cover"`；自动规划与导出入口会为这些预设选择覆盖模式。滚动时长以已经分配给该镜头的配音帧数为准。导出器用 `camera_duration` 保留运镜的原始帧数，转场延长的尾帧保持最终位置；手工 Timeline 未填此字段时使用整个镜头时长。
+
+| 新特效 `fx` | 效果 |
+| --- | --- |
+| `speed_lines` / `concentration_lines` / `halftone` | 速度线、放射集中线、随亮度变化的网点 |
+| `impact_flash` / `rgb_shift` / `screen_crack` | 开场 1–3 帧闪白、RGB 色差抖动、屏幕裂纹 |
+| `rain` / `snow` / `sakura` / `falling_leaves` / `embers` | 雨、雪、樱花、落叶、上升余烬 |
+| `lightning` / `heat_wave` | 周期雷电闪烁、热浪扭曲 |
+| `aura_glow` / `flame_outline` / `magic_circle` | 主体光芒、动态火焰光环、旋转魔法阵 |
+| `film_grain` / `old_film` / `depth_of_field` / `bloom` | 胶片颗粒、划痕、主体清晰背景模糊、亮部光晕 |
+
+主体光环与景深在源图上用人脸/主体框初始化 GrabCut，提取一次人物轮廓，再随运镜投影。速度线、天气粒子、热浪和魔法阵也会在有主体依据时复用轮廓保护人物。没有框或检测能力时，光环/景深尝试中心区域估计；提取不可靠时退回柔化遮罩。复杂背景、多人物和人物出框仍需逐镜检查，可用 `subject` 指定完整人物范围改善结果。视频采用首帧轮廓，不进行逐帧人物追踪。原 `aura_pulse`、浮尘、雾气、毒烟、烛光等预设继续保留。
+
+天气粒子使用三层远近景、透明度和预乘透明度虚焦；樱花/落叶有尖端轮廓和翻转形变。速度线采用渐细笔触和主体保护，网点采用抗锯齿软边。胶片颗粒降低强度并按亮度分布，老电影划痕采用稀疏持续轨迹。光晕使用软阈值和多尺度扩散，保留漫画墨线与亮部层次。
+
+新调色：`black_white` 黑白、`faded_warm` 褪色暖黄、`cold_blue` 高对比冷蓝、`selective_red` 去饱和只留红色。
+
+| 新转场 `transition.type` | 效果 |
+| --- | --- |
+| `whip_pan` | 快速横甩并叠加横向运动模糊 |
+| `slide_up` / `slide_down` / `slide_right` / `slide_left` | 四向推移；`slide` 保留为向左推移 |
+| `iris` | 圆形展开，可通过 `transition.center: [x,y]` 设置画布区域内的归一化圆心 |
+| `page_turn` | 带曲面卷边、纸张背面、亮脊和投影的二维翻页 |
+| `panel_split` | 优先沿明显的白色横/竖分格线裂开，未识别时使用 2×2 分格 |
+| `glitch` | 色差、条带错位与块状闪烁 |
+| `ink_bleed` | 带连续噪声边缘的墨水晕开 |
+| `shatter` | 非规则 Voronoi 碎片旋转、带重力飞散与运动拖影 |
+| `luma_fade` | 按下一张画面亮度显现，亮部先出 |
+| `flash_cut` | 多次闪白快切 |
+| `blur_dissolve` | 模糊增强后叠化并恢复清晰 |
+
+Storyboard 输入也可直接携带 `motion`、`transition`（名称字符串）、`grade`、`fx`、`faces`、`subject`、`fx_origin`，例如：
+
+```json
+[
+  {"path":"long_panel.png","duration":5.2,"motion":"scroll_reveal","fx":["snow","bloom"],"fx_strength":0.7,"grade":"cold_blue"},
+  {"path":"reaction.png","duration":2.4,"motion":"snap_zoom","transition":"whip_pan","fx":["impact_flash","concentration_lines"]}
+]
+```
+
+`tools/render_comic_video.py` 的 CSV/JSON 镜头表仍使用 `camera` 作为预设名称列，支持上述新增运镜；自定义 `camera_keyframes` 优先。`fx` 可使用字符串或 JSON 数组（CSV 中按标准 CSV 规则转义），`subject` 与 `faces` 也可使用 JSON 数组。原工具独有的 `push_ultra_slow`、`wobble` 等名称继续有效。
+
+## 视觉对比与复核
+
+`tools/preview_comic_presets.py` 用两张真实漫画画面生成 50 项预设的前后对比视频、分类对照图和逐项时间表。它接受保存的旧引擎目录作为基线，并使用与导出相同的运镜、轮廓、合成与编码函数。输出路径须是新文件，完成后会对整条预览执行解码检查。
+
+```powershell
+python tools/preview_comic_presets.py --image panel.png --second other.png --baseline output/preset_polish/baseline --output output/preset_polish/comparison.mp4
+```
+
+`--subject '[x,y,w,h]'` 指定完整人物框，`--face '[x,y,w,h]'` 指定运镜脸框。对照图检查人物是否被遮挡、轮廓是否偏移；视频检查漂移是否连续、粒子是否跳变、转场是否有最后一帧突跳。单元测试覆盖这些几何、时间和合成约束，观感仍需结合具体镜头观看。
 
 渲染报告按镜头返回 `camera_clamped_frames` 和 `subject_cropped_frames`，分别统计为保证画面覆盖而限位的帧，以及已知主体框被裁切的帧。主体框来自人工、采样脸框或视觉模型，`subject_known` 为 `false` 时，诊断缺少主体依据。主体检查基于镜头的运镜和裁切，转场内的图形遮蔽属于转场效果。黑边按约半秒间隔抽样，分别报告源画面与镜头画面四边的最大黑边比例，顺序为左、上、右、下。黑边与主体框属于图像估计，素材暗场和快速主体运动会影响结果。
 

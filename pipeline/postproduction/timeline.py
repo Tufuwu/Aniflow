@@ -15,10 +15,18 @@ EASING = {
     'ease_in': lambda t: t * t,
     'ease_out': lambda t: 1 - (1 - t) ** 2,
     'ease_in_out': lambda t: t * t * (3 - 2 * t),
+    'smooth': lambda t: t ** 3 * (10 - 15 * t + 6 * t * t),
+    'expo_out': lambda t: 1 if t >= 1 else 1 - 2 ** (-10 * t),
 }
 TRANSITIONS = {'cut', 'dissolve', 'black', 'white_flash', 'slide', 'mask', 'zoom', 'radial_blur'}
 GRADES = {'none', 'retro_vignette', 'warm_dim', 'dark_suspense', 'warm_bright', 'vignette_subtle'}
 FX = {'none', 'sweep_glow', 'pulse_rings', 'dust_motes', 'mist_drift', 'poison_smoke', 'candle_flicker', 'aura_pulse'}
+TRANSITIONS |= {'whip_pan', 'slide_left', 'slide_up', 'slide_down', 'slide_right', 'iris', 'page_turn',
+                'panel_split', 'glitch', 'ink_bleed', 'shatter', 'luma_fade', 'flash_cut', 'blur_dissolve'}
+GRADES |= {'black_white', 'faded_warm', 'cold_blue', 'selective_red'}
+FX |= {'speed_lines', 'concentration_lines', 'halftone', 'impact_flash', 'rgb_shift', 'screen_crack',
+       'rain', 'snow', 'sakura', 'falling_leaves', 'embers', 'lightning', 'heat_wave', 'aura_glow',
+       'flame_outline', 'magic_circle', 'film_grain', 'old_film', 'depth_of_field', 'bloom'}
 CAMERA = {'x': .5, 'y': .5, 'zoom': 1., 'rotation': 0.}
 
 
@@ -44,6 +52,11 @@ def rect(value):
         return False
     x, y, w, h = value
     return w > 0 and h > 0 and x + w <= 1.000000001 and y + h <= 1.000000001
+
+
+def valid_fx(value):
+    return (isinstance(value, str) and value in FX or
+            isinstance(value, list) and len(value) <= 16 and all(isinstance(v, str) and v in FX for v in value))
 
 
 def keyframes(points, duration, fields):
@@ -107,16 +120,31 @@ def validate(timeline):
                 require(clip.get('rect', [0, 0, 1, 1]) == track['clips'][index - 1].get('rect', [0, 0, 1, 1]),
                         '转场两侧镜头必须使用相同的画面区域')
             if visual:
+                from .director import MOTIONS
+
                 require(rect(clip.get('rect', [0, 0, 1, 1])) and rect(clip.get('crop', [0, 0, 1, 1])) and
                         ('subject' not in clip or rect(clip['subject'])), '画面区域、裁切或主体框超出边界')
+                require('faces' not in clip or isinstance(clip['faces'], list) and all(rect(b) for b in clip['faces']),
+                        '人脸框必须为归一化矩形数组')
+                require('motion' not in clip or isinstance(clip['motion'], str) and clip['motion'] in MOTIONS,
+                        '无效的运镜预设')
+                require('camera_duration' not in clip or integer(clip['camera_duration'], 1, duration),
+                        '运镜时长必须在镜头帧数内')
+                require('fx_origin' not in clip or isinstance(clip['fx_origin'], (list, tuple)) and len(clip['fx_origin']) == 2 and
+                        all(number(v, 0, 1) for v in clip['fx_origin']), '特效中心必须是归一化坐标')
+                require('center' not in transition or isinstance(transition['center'], list) and len(transition['center']) == 2 and
+                        all(number(v, 0, 1) for v in transition['center']), '转场中心必须是归一化坐标')
                 require(clip.get('fit', 'cover') in ('cover', 'contain') and
                         number(clip.get('shake', 0), 0, .05) and number(clip.get('opacity', 1), 0, 1),
                         '无效的画面适配、抖动或透明度')
-                require(clip.get('grade', 'none') in GRADES and clip.get('fx', 'none') in FX, '无效的调色或特效预设')
+                require(isinstance(clip.get('grade', 'none'), str) and clip.get('grade', 'none') in GRADES and
+                        valid_fx(clip.get('fx', 'none')), '无效的调色或特效预设')
+                require(number(clip.get('fx_strength', 1.), 0, 1), '特效强度须在0到1之间')
                 keyframes(clip.get('camera', []), duration, {'x': (0, 1), 'y': (0, 1), 'zoom': (1, 4),
                                                            'rotation': (-360, 360)})
             else:
-                require(not {'rect', 'crop', 'subject', 'fit', 'shake', 'opacity', 'camera', 'grade', 'fx'}.intersection(clip),
+                require(not {'rect', 'crop', 'subject', 'faces', 'fit', 'shake', 'opacity', 'camera', 'motion', 'camera_duration',
+                             'grade', 'fx', 'fx_origin', 'fx_strength'}.intersection(clip),
                         '音轨不接受画面参数')
             previous_end, incoming_overlap = start + duration, overlap
             total = max(total, previous_end)
